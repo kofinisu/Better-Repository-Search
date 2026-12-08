@@ -1,0 +1,3120 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Repo Explorer — Search & Filter All Public Repositories</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Marked.js for fallback Markdown README rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            gh: {
+              canvas: 'rgb(var(--gh-canvas) / <alpha-value>)',
+              subtle: 'rgb(var(--gh-subtle) / <alpha-value>)',
+              overlay: 'rgb(var(--gh-overlay) / <alpha-value>)',
+              inset: 'rgb(var(--gh-inset) / <alpha-value>)',
+              border: 'rgb(var(--gh-border) / <alpha-value>)',
+              borderMuted: 'rgb(var(--gh-border-muted) / <alpha-value>)',
+              text: 'rgb(var(--gh-text) / <alpha-value>)',
+              muted: 'rgb(var(--gh-muted) / <alpha-value>)',
+              accent: 'rgb(var(--gh-accent) / <alpha-value>)',
+              accentHover: 'rgb(var(--gh-accent-hover) / <alpha-value>)',
+              success: 'rgb(var(--gh-success) / <alpha-value>)',
+              successHover: 'rgb(var(--gh-success-hover) / <alpha-value>)',
+              warning: 'rgb(var(--gh-warning) / <alpha-value>)',
+              danger: 'rgb(var(--gh-danger) / <alpha-value>)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Dynamic Theme CSS Variables (Default: GitHub Dark) */
+    :root {
+      --gh-canvas: 13 17 23;
+      --gh-subtle: 22 27 34;
+      --gh-overlay: 28 33 40;
+      --gh-inset: 1 4 9;
+      --gh-border: 48 54 61;
+      --gh-border-muted: 33 38 45;
+      --gh-text: 230 237 243;
+      --gh-muted: 139 148 158;
+      --gh-accent: 47 129 247;
+      --gh-accent-hover: 88 166 255;
+      --gh-success: 35 134 54;
+      --gh-success-hover: 46 160 67;
+      --gh-warning: 210 153 34;
+      --gh-danger: 248 81 73;
+      --theme-radius: 0.75rem;
+      --theme-glow: none;
+    }
+
+    /* Custom scrollbar & README prose styling adapting to all 25 themes */
+    body {
+      background-color: rgb(var(--gh-canvas));
+      color: rgb(var(--gh-text));
+      font-family: 'Inter', sans-serif;
+      overflow-x: clip;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Light-theme contrast safeguard for white text utilities */
+    html.light-theme .text-white {
+      color: rgb(var(--gh-text)) !important;
+    }
+    html.light-theme button.bg-gh-accent,
+    html.light-theme button.bg-gh-success,
+    html.light-theme a.bg-gh-accent,
+    html.light-theme .bg-gh-accent.text-white,
+    html.light-theme .bg-gh-success.text-white,
+    html.light-theme .bg-gh-accent .text-white,
+    html.light-theme .bg-gh-success .text-white {
+      color: #ffffff !important;
+    }
+
+    /* 25 Theme Surface & Pattern Designs */
+    body[data-design="cyber-grid"] {
+      background-image:
+        linear-gradient(to right, rgb(var(--gh-accent) / 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(var(--gh-accent) / 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    body[data-design="blueprint"] {
+      background-image:
+        linear-gradient(to right, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / 0.07) 1px, transparent 1px),
+        linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+      background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+    }
+    body[data-design="synthwave"] {
+      background-image:
+        radial-gradient(circle at 50% 0%, rgb(var(--gh-accent) / 0.24), transparent 55%),
+        linear-gradient(to bottom, transparent 94%, rgb(var(--gh-accent-hover) / 0.14) 95%);
+      background-size: 100% 100%, 100% 36px;
+    }
+    body[data-design="scanlines"] {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgb(var(--gh-accent) / 0.04) 0px,
+        rgb(var(--gh-accent) / 0.04) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+    body[data-design="dots"] {
+      background-image: radial-gradient(rgb(var(--gh-accent) / 0.18) 1.25px, transparent 1.25px);
+      background-size: 20px 20px;
+    }
+    body[data-design="starfield"] {
+      background-image:
+        radial-gradient(1.5px 1.5px at 20px 30px, rgb(255 255 255 / 0.35), transparent),
+        radial-gradient(1px 1px at 90px 70px, rgb(var(--gh-accent-hover) / 0.45), transparent),
+        radial-gradient(1.5px 1.5px at 160px 120px, rgb(255 255 255 / 0.25), transparent),
+        radial-gradient(circle at 80% 10%, rgb(var(--gh-accent) / 0.18), transparent 45%);
+      background-size: 220px 220px, 220px 220px, 220px 220px, 100% 100%;
+    }
+    body[data-design="aurora"] {
+      background-image:
+        radial-gradient(ellipse at 15% 10%, rgb(var(--gh-accent) / 0.22), transparent 50%),
+        radial-gradient(ellipse at 85% 20%, rgb(var(--gh-success) / 0.18), transparent 50%),
+        radial-gradient(ellipse at 50% 90%, rgb(var(--gh-accent-hover) / 0.15), transparent 55%);
+    }
+    body[data-design="stripes"] {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgb(var(--gh-border) / 0.16) 0px,
+        rgb(var(--gh-border) / 0.16) 2px,
+        transparent 2px,
+        transparent 14px
+      );
+    }
+    body[data-design="glass"] article,
+    body[data-design="glass"] aside > div,
+    body[data-design="glass"] header {
+      backdrop-filter: blur(14px);
+      box-shadow: 0 8px 30px rgb(0 0 0 / 0.22);
+    }
+    body[data-design="neon-glow"] article,
+    body[data-design="neon-glow"] aside > div {
+      box-shadow: 0 0 18px rgb(var(--gh-accent) / 0.12);
+    }
+    body[data-design="sharp-brutal"] article,
+    body[data-design="sharp-brutal"] aside > div,
+    body[data-design="sharp-brutal"] input,
+    body[data-design="sharp-brutal"] select,
+    body[data-design="sharp-brutal"] button {
+      border-radius: 2px !important;
+      border-width: 1.5px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgb(var(--gh-canvas));
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgb(var(--gh-border));
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgb(var(--gh-muted));
+    }
+
+    /* GitHub README preview styling */
+    .markdown-body {
+      color: rgb(var(--gh-text));
+      font-size: 14px;
+      line-height: 1.6;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      overflow-x: auto;
+    }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      margin-top: 20px;
+      margin-bottom: 12px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: rgb(var(--gh-text));
+    }
+    .markdown-body h1 { font-size: 1.75em; padding-bottom: 0.3em; border-bottom: 1px solid rgb(var(--gh-border-muted)); }
+    .markdown-body h2 { font-size: 1.4em; padding-bottom: 0.3em; border-bottom: 1px solid rgb(var(--gh-border-muted)); }
+    .markdown-body h3 { font-size: 1.15em; }
+    .markdown-body p { margin-bottom: 14px; }
+    .markdown-body a { color: rgb(var(--gh-accent-hover)); text-decoration: none; }
+    .markdown-body a:hover { text-decoration: underline; }
+    .markdown-body code {
+      padding: 0.2em 0.4em;
+      font-size: 85%;
+      background-color: rgb(var(--gh-muted) / 0.22);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .markdown-body pre {
+      padding: 14px;
+      overflow: auto;
+      font-size: 85%;
+      line-height: 1.45;
+      background-color: rgb(var(--gh-subtle));
+      border: 1px solid rgb(var(--gh-border));
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .markdown-body pre code {
+      background-color: transparent;
+      padding: 0;
+    }
+    .markdown-body ul, .markdown-body ol {
+      padding-left: 1.8em;
+      margin-bottom: 14px;
+    }
+    .markdown-body ul { list-style-type: disc; }
+    .markdown-body ol { list-style-type: decimal; }
+    .markdown-body blockquote {
+      padding: 0 1em;
+      color: rgb(var(--gh-muted));
+      border-left: 0.25em solid rgb(var(--gh-border));
+      margin-bottom: 14px;
+    }
+    .markdown-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    .markdown-body table {
+      border-spacing: 0;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      width: 100%;
+      overflow: auto;
+      display: block;
+    }
+    .markdown-body table th, .markdown-body table td {
+      padding: 6px 13px;
+      border: 1px solid rgb(var(--gh-border));
+    }
+    .markdown-body table tr:nth-child(2n) {
+      background-color: rgb(var(--gh-subtle));
+    }
+
+    /* Smooth pulse skeleton */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, rgb(var(--gh-subtle)) 25%, rgb(var(--gh-overlay)) 50%, rgb(var(--gh-subtle)) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.6s infinite linear;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gh-canvas text-gh-text antialiased selection:bg-gh-accent/30 selection:text-white">
+
+  <!-- Full-Screen Non-Blocking Canvas for 20 Cursor Effects & 15 Trails -->
+  <canvas id="cursor-fx-canvas" class="fixed inset-0 pointer-events-none z-[9999]"></canvas>
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-gh-subtle/95 backdrop-blur border-b border-gh-border">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand + Mobile Filter Toggle -->
+      <div class="flex items-center gap-3">
+        <button id="mobile-filter-btn" type="button" class="lg:hidden p-2 rounded-lg border border-gh-border bg-gh-canvas hover:bg-gh-overlay text-gh-text transition" aria-label="Toggle Filters">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+          </svg>
+        </button>
+
+        <a href="#" id="brand-reset" class="flex items-center gap-2.5 group">
+          <div class="p-1.5 rounded-lg bg-gh-canvas border border-gh-border group-hover:border-gh-accent transition">
+            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+          </div>
+          <div>
+            <span class="font-bold text-sm sm:text-base tracking-tight text-white block leading-tight">GitHub Repo Explorer</span>
+            <span class="text-[11px] text-gh-muted hidden sm:block leading-tight">Search &amp; Filter All Public Repositories</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Right Controls: Visual Studio, Rate Limit Badge & Token Button -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <!-- Themes, Cursors & Trails Studio Button -->
+        <button id="open-studio-modal-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-gh-accent/15 hover:bg-gh-accent/25 border border-gh-accent/40 text-gh-accentHover transition" title="Customize 25 Themes, 20 Cursor Effects & 15 Trails">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+          </svg>
+          <span class="hidden sm:inline">Visual Studio</span>
+          <span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-gh-canvas/80 text-gh-text border border-gh-border">25·20·15</span>
+        </button>
+
+        <!-- Live Rate Limit Status Pill -->
+        <div id="rate-limit-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs font-mono" title="GitHub Search API Rate Limit">
+          <span id="rate-limit-dot" class="w-2 h-2 rounded-full bg-gh-success animate-pulse"></span>
+          <span class="text-gh-muted hidden md:inline">Rate Limit:</span>
+          <span id="rate-limit-text" class="text-gh-text font-semibold">-- / --</span>
+          <span id="rate-limit-reset" class="text-gh-muted hidden xl:inline"></span>
+        </div>
+
+        <!-- API Token Trigger Button -->
+        <button id="open-token-modal-btn" type="button" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-gh-canvas hover:bg-gh-overlay border border-gh-border text-gh-text transition">
+          <svg class="w-4 h-4 text-gh-warning" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+          </svg>
+          <span id="token-btn-label" class="hidden sm:inline">API Token</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Query String Bar -->
+  <div class="bg-gh-inset border-b border-gh-border">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-gh-muted shrink-0">Active Query:</span>
+        <div class="flex items-center gap-2 bg-gh-subtle border border-gh-border rounded-md px-2.5 py-1 min-w-0 flex-1 overflow-x-auto">
+          <code id="live-query-display" class="text-xs font-mono text-gh-accentHover break-all sm:whitespace-nowrap">stars:>1000</code>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="copy-query-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-gh-subtle hover:bg-gh-overlay border border-gh-border text-gh-text transition">
+          <svg class="w-3.5 h-3.5 text-gh-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          <span>Copy Query</span>
+        </button>
+        <button id="explore-all-unfiltered-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-gh-accent/15 hover:bg-gh-accent/25 border border-gh-accent/40 text-gh-accentHover transition" title="Sets stars:>=0 to browse even 0-star repositories across all of GitHub">
+          <span>Browse 0+ Stars (All GitHub)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace Layout -->
+  <div class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col lg:flex-row gap-6 relative">
+
+    <!-- Mobile Backdrop for Sidebar -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-black/70 z-30 hidden lg:hidden backdrop-blur-sm"></div>
+
+    <!-- Comprehensive Filter Sidebar -->
+    <aside id="filter-sidebar" class="fixed inset-y-0 left-0 z-40 h-full lg:h-auto w-80 sm:w-[340px] lg:w-80 xl:w-[340px] bg-gh-subtle lg:bg-transparent border-r lg:border-r-0 border-gh-border transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-5.5rem)] lg:block transition-transform duration-200 ease-out overflow-y-auto overscroll-contain p-4 lg:p-0 lg:pr-1 shrink-0">
+      <div class="lg:bg-gh-subtle lg:border lg:border-gh-border lg:rounded-xl p-4 space-y-5">
+        <!-- Sidebar Header -->
+        <div class="flex items-center justify-between pb-3 border-b border-gh-border">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-gh-accentHover" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+            </svg>
+            <h2 class="font-semibold text-sm text-white">Filter Repositories</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="reset-filters-btn" type="button" class="text-xs font-medium text-gh-accentHover hover:underline">
+              Reset All
+            </button>
+            <button id="close-sidebar-btn" type="button" class="lg:hidden p-1 rounded-md text-gh-muted hover:text-white">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. Search Keywords & Scope -->
+        <div class="space-y-2.5">
+          <label for="keyword-input" class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">Keywords</label>
+          <div class="relative">
+            <input id="keyword-input" type="text" placeholder="e.g. neural network, cli, compiler..." class="w-full pl-9 pr-8 py-2 rounded-lg bg-gh-canvas border border-gh-border text-sm text-gh-text placeholder-gh-muted/60 focus:outline-none focus:border-gh-accent transition" />
+            <svg class="w-4 h-4 text-gh-muted absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <button id="clear-keyword-btn" type="button" class="hidden absolute right-2.5 top-2.5 text-gh-muted hover:text-white" title="Clear keywords">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <!-- Scope Checkboxes -->
+          <div class="flex flex-wrap gap-3 pt-0.5 text-xs text-gh-muted">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-gh-text">
+              <input type="checkbox" id="scope-name" value="name" class="rounded bg-gh-canvas border-gh-border text-gh-accent focus:ring-0" />
+              <span>in:name</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-gh-text">
+              <input type="checkbox" id="scope-description" value="description" class="rounded bg-gh-canvas border-gh-border text-gh-accent focus:ring-0" />
+              <span>in:description</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer hover:text-gh-text">
+              <input type="checkbox" id="scope-readme" value="readme" class="rounded bg-gh-canvas border-gh-border text-gh-accent focus:ring-0" />
+              <span>in:readme</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 2. Programming Language -->
+        <div class="space-y-2.5 pt-3 border-t border-gh-border">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">Language</label>
+            <button id="clear-lang-btn" type="button" class="hidden text-[11px] text-gh-accentHover hover:underline">Clear</button>
+          </div>
+          <div id="language-pills" class="flex flex-wrap gap-1.5">
+            <!-- Populated via JS -->
+          </div>
+          <input id="custom-language-input" type="text" placeholder="Or type custom language (e.g. Zig, Elixir)..." class="w-full px-3 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text placeholder-gh-muted/60 focus:outline-none focus:border-gh-accent transition" />
+        </div>
+
+        <!-- 3. Stars Range -->
+        <div class="space-y-2.5 pt-3 border-t border-gh-border">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">Stars Range</label>
+          <div id="star-presets" class="grid grid-cols-5 gap-1">
+            <button type="button" data-min="" data-max="" class="star-preset-btn py-1 rounded-md text-xs font-mono border border-gh-border bg-gh-canvas hover:bg-gh-overlay text-gh-muted transition">Any</button>
+            <button type="button" data-min="100" data-max="" class="star-preset-btn py-1 rounded-md text-xs font-mono border border-gh-border bg-gh-canvas hover:bg-gh-overlay text-gh-muted transition">&gt;100</button>
+            <button type="button" data-min="1001" data-max="" class="star-preset-btn py-1 rounded-md text-xs font-mono border border-gh-accent bg-gh-accent/20 text-gh-accentHover font-semibold transition">&gt;1k</button>
+            <button type="button" data-min="10000" data-max="" class="star-preset-btn py-1 rounded-md text-xs font-mono border border-gh-border bg-gh-canvas hover:bg-gh-overlay text-gh-muted transition">&gt;10k</button>
+            <button type="button" data-min="50000" data-max="" class="star-preset-btn py-1 rounded-md text-xs font-mono border border-gh-border bg-gh-canvas hover:bg-gh-overlay text-gh-muted transition">&gt;50k</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="stars-min" class="sr-only">Min Stars</label>
+              <input id="stars-min" type="number" min="0" value="1001" placeholder="Min stars" class="w-full px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs font-mono text-gh-text placeholder-gh-muted/60 focus:outline-none focus:border-gh-accent" />
+            </div>
+            <div>
+              <label for="stars-max" class="sr-only">Max Stars</label>
+              <input id="stars-max" type="number" min="0" placeholder="Max stars" class="w-full px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs font-mono text-gh-text placeholder-gh-muted/60 focus:outline-none focus:border-gh-accent" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Forks Range -->
+        <div class="space-y-2 pt-3 border-t border-gh-border">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">Forks Range</label>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="forks-min" type="number" min="0" placeholder="Min forks" class="w-full px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs font-mono text-gh-text placeholder-gh-muted/60 focus:outline-none focus:border-gh-accent" />
+            <input id="forks-max" type="number" min="0" placeholder="Max forks" class="w-full px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs font-mono text-gh-text placeholder-gh-muted/60 focus:outline-none focus:border-gh-accent" />
+          </div>
+        </div>
+
+        <!-- 5. Topics Filter -->
+        <div class="space-y-2.5 pt-3 border-t border-gh-border">
+          <label for="topic-input" class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">Topics</label>
+          <div class="flex gap-1.5">
+            <input id="topic-input" type="text" placeholder="Add topic & press Enter..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text placeholder-gh-muted/60 focus:outline-none focus:border-gh-accent" />
+            <button id="add-topic-btn" type="button" class="px-2.5 py-1.5 rounded-lg bg-gh-overlay hover:bg-gh-border border border-gh-border text-xs font-medium text-gh-text transition">Add</button>
+          </div>
+          <!-- Active Topics -->
+          <div id="active-topics-list" class="flex flex-wrap gap-1.5 empty:hidden"></div>
+          <!-- Suggested Topics -->
+          <div class="space-y-1">
+            <span class="text-[11px] text-gh-muted">Suggested:</span>
+            <div id="suggested-topics" class="flex flex-wrap gap-1">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Owner / Organization -->
+        <div class="space-y-2 pt-3 border-t border-gh-border">
+          <label for="owner-input" class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">Owner / Organization</label>
+          <input id="owner-input" type="text" placeholder="e.g. microsoft, facebook, torvalds" class="w-full px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text placeholder-gh-muted/60 focus:outline-none focus:border-gh-accent" />
+        </div>
+
+        <!-- 7. License -->
+        <div class="space-y-2 pt-3 border-t border-gh-border">
+          <label for="license-select" class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">License</label>
+          <select id="license-select" class="w-full px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text focus:outline-none focus:border-gh-accent">
+            <option value="">Any License</option>
+            <option value="mit">MIT License</option>
+            <option value="apache-2.0">Apache License 2.0</option>
+            <option value="gpl-3.0">GNU GPLv3</option>
+            <option value="bsd-3-clause">BSD 3-Clause</option>
+            <option value="mpl-2.0">Mozilla Public License 2.0</option>
+            <option value="unlicense">The Unlicense</option>
+          </select>
+        </div>
+
+        <!-- 8. Date Filters -->
+        <div class="space-y-2.5 pt-3 border-t border-gh-border">
+          <label for="created-after" class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">Created After</label>
+          <input id="created-after" type="date" class="w-full px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text focus:outline-none focus:border-gh-accent [color-scheme:dark]" />
+
+          <label for="pushed-preset" class="block text-xs font-semibold uppercase tracking-wider text-gh-muted pt-1">Last Pushed / Active</label>
+          <select id="pushed-preset" class="w-full px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text focus:outline-none focus:border-gh-accent">
+            <option value="">Any time</option>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="180">Last 6 months</option>
+            <option value="this-year">This year</option>
+          </select>
+        </div>
+
+        <!-- 9. Repository Flags & Contributor Toggles -->
+        <div class="space-y-3 pt-3 border-t border-gh-border">
+          <span class="block text-xs font-semibold uppercase tracking-wider text-gh-muted">Flags &amp; Contributors</span>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="fork-mode" class="block text-[11px] text-gh-muted mb-1">Forks</label>
+              <select id="fork-mode" class="w-full px-2 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text focus:outline-none focus:border-gh-accent">
+                <option value="exclude">Exclude forks</option>
+                <option value="true">Include forks</option>
+                <option value="only">Only forks</option>
+              </select>
+            </div>
+            <div>
+              <label for="archived-mode" class="block text-[11px] text-gh-muted mb-1">Archived</label>
+              <select id="archived-mode" class="w-full px-2 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text focus:outline-none focus:border-gh-accent">
+                <option value="false">Exclude archived</option>
+                <option value="include">Include archived</option>
+                <option value="true">Only archived</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <label class="flex items-center justify-between cursor-pointer group">
+              <span class="text-xs text-gh-text group-hover:text-white">Has Good First Issues</span>
+              <input type="checkbox" id="toggle-good-first" class="w-4 h-4 rounded bg-gh-canvas border-gh-border text-gh-accent focus:ring-0" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer group">
+              <span class="text-xs text-gh-text group-hover:text-white">Has Help Wanted Issues</span>
+              <input type="checkbox" id="toggle-help-wanted" class="w-4 h-4 rounded bg-gh-canvas border-gh-border text-gh-accent focus:ring-0" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer group">
+              <span class="text-xs text-gh-text group-hover:text-white">Template Repositories Only</span>
+              <input type="checkbox" id="toggle-template" class="w-4 h-4 rounded bg-gh-canvas border-gh-border text-gh-accent focus:ring-0" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Results Area -->
+    <main id="results-top" class="flex-1 min-w-0 flex flex-col gap-4">
+
+      <!-- Mode Tabs + Results Controls Header -->
+      <div class="bg-gh-subtle border border-gh-border rounded-xl p-4 space-y-4">
+        <!-- Top Row: Mode Tabs (Explore vs Saved Bookmarks) & View Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gh-border">
+          <div class="flex items-center gap-1 bg-gh-canvas p-1 rounded-lg border border-gh-border">
+            <button id="tab-explore" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-gh-subtle text-white border border-gh-border shadow-sm transition">
+              Explore All GitHub
+            </button>
+            <button id="tab-bookmarks" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium text-gh-muted hover:text-white flex items-center gap-1.5 transition">
+              <span>Saved Bookmarks</span>
+              <span id="bookmarks-count-badge" class="px-1.5 py-0.2 rounded-full text-[11px] font-mono bg-gh-overlay text-gh-text">0</span>
+            </button>
+          </div>
+
+          <!-- Grid / List Layout Toggle -->
+          <div class="flex items-center gap-1 bg-gh-canvas p-1 rounded-lg border border-gh-border">
+            <button id="view-grid-btn" type="button" class="p-1.5 rounded-md bg-gh-subtle text-white border border-gh-border" title="Grid View" aria-label="Grid View">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+              </svg>
+            </button>
+            <button id="view-list-btn" type="button" class="p-1.5 rounded-md text-gh-muted hover:text-white" title="List View" aria-label="List View">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Total Count + Tooltip + Sort/Order/Per-Page -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <h1 id="results-count-heading" class="text-sm sm:text-base font-semibold text-white">
+              Loading repositories...
+            </h1>
+            <!-- 1,000-result window tooltip -->
+            <div class="relative group inline-flex items-center">
+              <button type="button" class="text-gh-muted hover:text-gh-accentHover focus:outline-none" aria-label="GitHub Search Window Info">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+              </button>
+              <div class="hidden group-hover:block group-focus-within:block absolute left-0 sm:left-1/2 sm:-translate-x-1/2 bottom-full mb-2 w-72 sm:w-80 p-3 rounded-lg bg-gh-overlay border border-gh-border shadow-xl text-xs text-gh-text z-20 leading-relaxed">
+                <p class="font-semibold text-white mb-1">About GitHub's 1,000-Result Window</p>
+                GitHub's Search API returns up to <span class="font-mono text-gh-accentHover">1,000</span> top results per query slice. To explore every single public repository on GitHub beyond the top 1,000, narrow the <span class="font-semibold">Stars Range</span> (e.g. <span class="font-mono">100..500</span>) or <span class="font-semibold">Created After</span> date filters!
+              </div>
+            </div>
+          </div>
+
+          <!-- Sort, Order, Per Page -->
+          <div id="explore-sort-controls" class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5">
+              <label for="sort-select" class="text-xs text-gh-muted">Sort:</label>
+              <select id="sort-select" class="px-2.5 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs text-gh-text focus:outline-none focus:border-gh-accent">
+                <option value="stars">Stars</option>
+                <option value="forks">Forks</option>
+                <option value="updated">Recently Updated</option>
+                <option value="help-wanted-issues">Help Wanted Issues</option>
+                <option value="">Best Match</option>
+              </select>
+            </div>
+
+            <button id="order-toggle-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gh-canvas hover:bg-gh-overlay border border-gh-border text-xs font-mono text-gh-text transition" title="Toggle Sort Order">
+              <span id="order-label">Desc</span>
+              <svg id="order-icon" class="w-3.5 h-3.5 text-gh-muted transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </button>
+
+            <div class="flex items-center gap-1.5">
+              <label for="per-page-select" class="text-xs text-gh-muted">Show:</label>
+              <select id="per-page-select" class="px-2 py-1.5 rounded-lg bg-gh-canvas border border-gh-border text-xs font-mono text-gh-text focus:outline-none focus:border-gh-accent">
+                <option value="12">12</option>
+                <option value="24" selected>24</option>
+                <option value="48">48</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error / Rate Limit Alert Banner -->
+      <div id="error-banner" class="hidden rounded-xl border border-gh-danger/50 bg-gh-danger/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <svg class="w-5 h-5 text-gh-danger shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <div>
+            <h3 id="error-title" class="text-sm font-semibold text-white">GitHub API Error</h3>
+            <p id="error-message" class="text-xs text-gh-text/90 mt-0.5"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="error-token-btn" type="button" class="px-3 py-1.5 rounded-lg bg-gh-subtle hover:bg-gh-overlay border border-gh-border text-xs font-medium text-white transition">
+            Add API Token
+          </button>
+          <button id="retry-btn" type="button" class="px-3 py-1.5 rounded-lg bg-gh-accent hover:bg-gh-accentHover text-xs font-semibold text-white transition">
+            Retry Now
+          </button>
+        </div>
+      </div>
+
+      <!-- Repository Cards Container -->
+      <div id="repo-results-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <!-- Cards / Skeletons rendered dynamically -->
+      </div>
+
+      <!-- Pagination Controls -->
+      <nav id="pagination-bar" class="hidden bg-gh-subtle border border-gh-border rounded-xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3" aria-label="Pagination">
+        <div id="pagination-summary" class="text-xs text-gh-muted">
+          Page 1 of 1
+        </div>
+        <div id="pagination-buttons" class="flex flex-wrap items-center justify-center gap-1.5">
+          <!-- Page buttons injected dynamically -->
+        </div>
+      </nav>
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-gh-border bg-gh-subtle/50 mt-10 py-5 px-4 sm:px-6">
+    <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gh-muted">
+      <p>Powered directly by the official <a href="https://docs.github.com/en/rest/search/search#search-repositories" target="_blank" rel="noopener noreferrer" class="text-gh-accentHover hover:underline">GitHub REST Search API</a>.</p>
+      <p>Your Personal Access Token (if added) is kept strictly in <code class="text-gh-text">sessionStorage</code> and sent only to <code class="text-gh-text">api.github.com</code>.</p>
+    </div>
+  </footer>
+
+  <!-- API Token Modal -->
+  <div id="token-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-gh-subtle border border-gh-border rounded-xl max-w-md w-full max-h-[90vh] overflow-y-auto overscroll-contain my-auto p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-gh-border pb-3">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-gh-warning" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+          </svg>
+          <h3 class="font-semibold text-base text-white">GitHub Personal Access Token</h3>
+        </div>
+        <button id="close-token-modal" type="button" class="text-gh-muted hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs text-gh-muted leading-relaxed">
+        <p>Unauthenticated GitHub Search API requests are limited to <strong class="text-white">10 requests/minute</strong>. Adding a Personal Access Token increases your search quota to <strong class="text-gh-success">30 requests/minute</strong> (and 5,000/hour for README previews).</p>
+        <p>No special scopes are required for public repositories. Your token is stored exclusively in your browser's <code class="text-gh-text">sessionStorage</code> and cleared when you close the tab.</p>
+        <div>
+          <label for="pat-input" class="block font-medium text-gh-text mb-1">Personal Access Token (classic or fine-grained)</label>
+          <input id="pat-input" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx or github_pat_..." class="w-full px-3 py-2 rounded-lg bg-gh-canvas border border-gh-border font-mono text-xs text-gh-text focus:outline-none focus:border-gh-accent" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-gh-border">
+        <button id="clear-token-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-gh-danger hover:bg-gh-danger/10 transition">
+          Remove Token
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancel-token-btn" type="button" class="px-3 py-1.5 rounded-lg bg-gh-canvas hover:bg-gh-overlay border border-gh-border text-xs font-medium text-gh-text transition">
+            Cancel
+          </button>
+          <button id="save-token-btn" type="button" class="px-4 py-1.5 rounded-lg bg-gh-success hover:bg-gh-successHover text-xs font-semibold text-white transition">
+            Save Token
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Repository Quick-Inspect Modal -->
+  <div id="inspect-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-gh-subtle border border-gh-border rounded-xl max-w-4xl w-full max-h-[92vh] my-auto flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-gh-canvas border-b border-gh-border flex items-center justify-between gap-4 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="inspect-avatar" src="" alt="" class="w-8 h-8 rounded-full border border-gh-border bg-gh-subtle shrink-0" />
+          <div class="min-w-0">
+            <h3 id="inspect-title" class="font-semibold text-base sm:text-lg text-white truncate">owner/repo</h3>
+            <p id="inspect-subtitle" class="text-xs text-gh-muted truncate"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="inspect-github-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gh-accent hover:bg-gh-accentHover text-xs font-semibold text-white transition">
+            <span>Open on GitHub</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+            </svg>
+          </a>
+          <button id="close-inspect-modal" type="button" class="p-1.5 rounded-lg text-gh-muted hover:text-white hover:bg-gh-overlay transition" aria-label="Close modal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto overscroll-contain space-y-5 flex-1 min-h-0">
+        <!-- Metadata Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-lg bg-gh-canvas border border-gh-border">
+            <span class="block text-[11px] text-gh-muted">Stars / Watchers</span>
+            <span id="inspect-stars" class="text-sm font-mono font-semibold text-white mt-0.5 block">--</span>
+          </div>
+          <div class="p-3 rounded-lg bg-gh-canvas border border-gh-border">
+            <span class="block text-[11px] text-gh-muted">Forks / Open Issues</span>
+            <span id="inspect-forks" class="text-sm font-mono font-semibold text-white mt-0.5 block">--</span>
+          </div>
+          <div class="p-3 rounded-lg bg-gh-canvas border border-gh-border">
+            <span class="block text-[11px] text-gh-muted">Default Branch &amp; Size</span>
+            <span id="inspect-branch-size" class="text-sm font-mono font-semibold text-white mt-0.5 block">--</span>
+          </div>
+          <div class="p-3 rounded-lg bg-gh-canvas border border-gh-border">
+            <span class="block text-[11px] text-gh-muted">License &amp; Created</span>
+            <span id="inspect-license-created" class="text-sm font-mono font-semibold text-white mt-0.5 block truncate">--</span>
+          </div>
+        </div>
+
+        <!-- Clone Commands & Homepage -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg bg-gh-canvas border border-gh-border space-y-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-gh-muted">Clone HTTPS</span>
+            <div class="flex items-center gap-2">
+              <input id="inspect-clone-https" type="text" readonly class="flex-1 bg-gh-inset border border-gh-border rounded px-2.5 py-1 text-xs font-mono text-gh-text focus:outline-none" />
+              <button type="button" data-copy-target="inspect-clone-https" class="copy-input-btn px-2.5 py-1 rounded bg-gh-subtle hover:bg-gh-overlay border border-gh-border text-xs text-gh-text transition">Copy</button>
+            </div>
+          </div>
+          <div class="p-3 rounded-lg bg-gh-canvas border border-gh-border space-y-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-gh-muted">Clone SSH</span>
+            <div class="flex items-center gap-2">
+              <input id="inspect-clone-ssh" type="text" readonly class="flex-1 bg-gh-inset border border-gh-border rounded px-2.5 py-1 text-xs font-mono text-gh-text focus:outline-none" />
+              <button type="button" data-copy-target="inspect-clone-ssh" class="copy-input-btn px-2.5 py-1 rounded bg-gh-subtle hover:bg-gh-overlay border border-gh-border text-xs text-gh-text transition">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="inspect-homepage-row" class="hidden items-center gap-2 text-xs bg-gh-canvas border border-gh-border rounded-lg px-3 py-2">
+          <svg class="w-4 h-4 text-gh-accentHover shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+          </svg>
+          <span class="text-gh-muted">Homepage:</span>
+          <a id="inspect-homepage-link" href="#" target="_blank" rel="noopener noreferrer" class="text-gh-accentHover hover:underline truncate"></a>
+        </div>
+
+        <!-- README Preview Section -->
+        <div class="border border-gh-border rounded-xl overflow-hidden bg-gh-canvas">
+          <div class="px-4 py-2.5 bg-gh-subtle border-b border-gh-border flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-semibold text-white">
+              <svg class="w-4 h-4 text-gh-muted" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+              <span>README.md</span>
+            </div>
+            <span id="readme-status" class="text-[11px] font-mono text-gh-muted">Loading...</span>
+          </div>
+          <div id="inspect-readme-content" class="p-4 sm:p-5 markdown-body min-h-[180px] min-w-0">
+            <!-- README rendered here -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visual Studio Modal: 25 Themes & Designs, 20 Cursor Effects, 15 Trails -->
+  <div id="studio-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-gh-subtle border border-gh-border rounded-xl max-w-5xl w-full max-h-[92vh] my-auto flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-4 bg-gh-canvas border-b border-gh-border flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="p-2 rounded-lg bg-gh-accent/15 border border-gh-accent/30 text-gh-accentHover">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-semibold text-base text-white">Visual Customization Studio</h3>
+            <p class="text-xs text-gh-muted">25 Themes with Custom Designs · 20 Cursor Effects · 15 Cursor Trails</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="studio-randomize-btn" type="button" class="px-3 py-1.5 rounded-lg bg-gh-accent/15 hover:bg-gh-accent/25 border border-gh-accent/40 text-xs font-medium text-gh-accentHover transition">
+            🎲 Randomize Combo
+          </button>
+          <button id="studio-reset-btn" type="button" class="px-3 py-1.5 rounded-lg bg-gh-subtle hover:bg-gh-overlay border border-gh-border text-xs font-medium text-gh-text transition">
+            Reset Default
+          </button>
+          <button id="close-studio-modal" type="button" class="p-1.5 rounded-lg text-gh-muted hover:text-white hover:bg-gh-overlay transition" aria-label="Close Studio">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Studio Tabs & Active Status Bar -->
+      <div class="px-5 py-2.5 bg-gh-inset border-b border-gh-border flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 bg-gh-canvas p-1 rounded-lg border border-gh-border">
+          <button type="button" data-studio-tab="themes" class="studio-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-gh-subtle text-white border border-gh-border transition">
+            🎨 25 Themes &amp; Designs
+          </button>
+          <button type="button" data-studio-tab="cursors" class="studio-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-gh-muted hover:text-white transition">
+            🎯 20 Cursor Effects
+          </button>
+          <button type="button" data-studio-tab="trails" class="studio-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-gh-muted hover:text-white transition">
+            ✨ 15 Cursor Trails
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono text-gh-muted">
+          <span>Theme: <strong id="active-theme-label" class="text-gh-accentHover">GitHub Dark</strong></span>
+          <span>·</span>
+          <span>Cursor: <strong id="active-cursor-label" class="text-gh-accentHover">Default</strong></span>
+          <span>·</span>
+          <span>Trail: <strong id="active-trail-label" class="text-gh-accentHover">Off</strong></span>
+        </div>
+      </div>
+
+      <!-- Scrollable Studio Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto overscroll-contain flex-1 min-h-0">
+        <!-- Panel 1: 25 Themes -->
+        <div id="studio-panel-themes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+        <!-- Panel 2: 20 Cursor Effects -->
+        <div id="studio-panel-cursors" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+
+        <!-- Panel 3: 15 Cursor Trails -->
+        <div id="studio-panel-trails" class="hidden grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    /**
+     * Authentic GitHub Linguist Language Colors
+     */
+    const LANGUAGE_COLORS = {
+      'JavaScript': '#f1e05a',
+      'TypeScript': '#3178c6',
+      'Python': '#3572A5',
+      'Rust': '#dea584',
+      'Go': '#00ADD8',
+      'C++': '#f34b7d',
+      'Java': '#b07219',
+      'C#': '#178600',
+      'HTML': '#e34c26',
+      'Swift': '#F05138',
+      'Kotlin': '#A97BFF',
+      'Shell': '#89e051',
+      'C': '#555555',
+      'PHP': '#4F5D95',
+      'Ruby': '#701516',
+      'Dart': '#00B4AB',
+      'Vue': '#41b883',
+      'Svelte': '#ff3e00',
+      'Zig': '#ec915c',
+      'Elixir': '#6e4a7e',
+      'Lua': '#000080',
+      'Jupyter Notebook': '#DA5B0B',
+      'Dockerfile': '#384d54',
+      'CSS': '#563d7c',
+      'SCSS': '#c6538c',
+      'Scala': '#c22d40',
+      'Haskell': '#5e5086',
+      'R': '#198CE7',
+      'Objective-C': '#438eff',
+      'Solidity': '#AA6746',
+      'Assembly': '#6E4C13'
+    };
+
+    const POPULAR_LANGUAGES = [
+      'JavaScript', 'TypeScript', 'Python', 'Rust', 'Go', 'C++',
+      'Java', 'C#', 'HTML', 'Swift', 'Kotlin', 'Shell'
+    ];
+
+    const SUGGESTED_TOPICS = [
+      'ai', 'machine-learning', 'react', 'game-engine',
+      'cli', 'security', 'web', 'linux'
+    ];
+
+    /**
+     * Central Application State
+     */
+    const state = {
+      // Search & Filter parameters
+      keyword: '',
+      scopes: [], // ['name', 'description', 'readme']
+      language: '',
+      starsMin: '1001', // Default query: stars:>1000
+      starsMax: '',
+      forksMin: '',
+      forksMax: '',
+      topics: [],
+      owner: '',
+      license: '',
+      createdAfter: '',
+      pushedPreset: '',
+      forkMode: 'exclude', // 'exclude' | 'true' | 'only'
+      archivedMode: 'false', // 'false' | 'include' | 'true'
+      goodFirstIssues: false,
+      helpWantedIssues: false,
+      templateOnly: false,
+
+      // Sort & Pagination
+      sort: 'stars',
+      order: 'desc',
+      perPage: 24,
+      page: 1,
+
+      // UI & View Modes
+      activeTab: 'explore', // 'explore' | 'bookmarks'
+      viewMode: 'grid', // 'grid' | 'list'
+      isLoading: false,
+      totalCount: 0,
+      items: [],
+      bookmarks: [],
+      token: sessionStorage.getItem('gh_explorer_pat') || '',
+
+      // Rate Limit Tracking
+      rateLimit: {
+        remaining: null,
+        limit: null,
+        resetTimestamp: null
+      }
+    };
+
+    let debounceTimer = null;
+    let activeAbortController = null;
+    let rateLimitInterval = null;
+
+    /**
+     * Initialization on DOMContentLoaded
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      loadBookmarksFromStorage();
+      initVisualStudio();
+      updateTokenUI();
+      renderLanguagePills();
+      renderSuggestedTopics();
+      bindEventListeners();
+      startRateLimitCountdownTimer();
+      executeSearch(true);
+    });
+
+    /**
+     * Persistence for Saved Bookmarks (localStorage)
+     */
+    function loadBookmarksFromStorage() {
+      try {
+        const saved = localStorage.getItem('gh_repo_explorer_bookmarks');
+        state.bookmarks = saved ? JSON.parse(saved) : [];
+      } catch (e) {
+        console.error('Failed to read bookmarks:', e);
+        state.bookmarks = [];
+      }
+      updateBookmarksBadge();
+    }
+
+    function saveBookmarksToStorage() {
+      try {
+        localStorage.setItem('gh_repo_explorer_bookmarks', JSON.stringify(state.bookmarks));
+      } catch (e) {
+        console.error('Failed to save bookmarks:', e);
+      }
+      updateBookmarksBadge();
+    }
+
+    function updateBookmarksBadge() {
+      const badge = document.getElementById('bookmarks-count-badge');
+      if (badge) badge.textContent = state.bookmarks.length;
+    }
+
+    function isRepoBookmarked(repoId) {
+      return state.bookmarks.some(b => b.id === repoId);
+    }
+
+    function toggleBookmark(repo) {
+      const idx = state.bookmarks.findIndex(b => b.id === repo.id);
+      if (idx >= 0) {
+        state.bookmarks.splice(idx, 1);
+        showToast(`Removed ${repo.full_name} from bookmarks`, 'info');
+      } else {
+        // Store streamlined repository snapshot
+        state.bookmarks.unshift({
+          id: repo.id,
+          full_name: repo.full_name,
+          name: repo.name,
+          owner: {
+            login: repo.owner.login,
+            avatar_url: repo.owner.avatar_url
+          },
+          html_url: repo.html_url,
+          description: repo.description,
+          topics: repo.topics || [],
+          language: repo.language,
+          stargazers_count: repo.stargazers_count,
+          forks_count: repo.forks_count,
+          open_issues_count: repo.open_issues_count,
+          watchers_count: repo.watchers_count,
+          license: repo.license,
+          size: repo.size,
+          updated_at: repo.updated_at,
+          created_at: repo.created_at,
+          default_branch: repo.default_branch,
+          clone_url: repo.clone_url,
+          ssh_url: repo.ssh_url,
+          homepage: repo.homepage,
+          archived: repo.archived,
+          fork: repo.fork,
+          is_template: repo.is_template
+        });
+        showToast(`Bookmarked ${repo.full_name}`, 'success');
+      }
+      saveBookmarksToStorage();
+      renderCurrentView();
+    }
+
+    /**
+     * Build GitHub Search Query String (`q`) from state
+     */
+    function buildGitHubQuery() {
+      const parts = [];
+
+      // Keywords & Search Scopes
+      const kw = state.keyword.trim();
+      if (kw) {
+        parts.push(kw);
+        if (state.scopes.length > 0) {
+          parts.push(`in:${state.scopes.join(',')}`);
+        }
+      }
+
+      // Language
+      if (state.language.trim()) {
+        const lang = state.language.trim();
+        parts.push(lang.includes(' ') ? `language:"${lang}"` : `language:${lang}`);
+      }
+
+      // Stars range
+      const sMin = state.starsMin !== '' ? Number(state.starsMin) : null;
+      const sMax = state.starsMax !== '' ? Number(state.starsMax) : null;
+      if (sMin !== null && sMax !== null) {
+        parts.push(`stars:${sMin}..${sMax}`);
+      } else if (sMin !== null) {
+        parts.push(sMin === 1001 ? 'stars:>1000' : `stars:>=${sMin}`);
+      } else if (sMax !== null) {
+        parts.push(`stars:<=${sMax}`);
+      }
+
+      // Forks range
+      const fMin = state.forksMin !== '' ? Number(state.forksMin) : null;
+      const fMax = state.forksMax !== '' ? Number(state.forksMax) : null;
+      if (fMin !== null && fMax !== null) {
+        parts.push(`forks:${fMin}..${fMax}`);
+      } else if (fMin !== null) {
+        parts.push(`forks:>=${fMin}`);
+      } else if (fMax !== null) {
+        parts.push(`forks:<=${fMax}`);
+      }
+
+      // Topics
+      state.topics.forEach(t => {
+        if (t.trim()) parts.push(`topic:${t.trim().toLowerCase()}`);
+      });
+
+      // Owner / Org
+      if (state.owner.trim()) {
+        const cleanOwner = state.owner.trim().replace(/^@/, '');
+        parts.push(`user:${cleanOwner}`);
+      }
+
+      // License
+      if (state.license) {
+        parts.push(`license:${state.license}`);
+      }
+
+      // Created After
+      if (state.createdAfter) {
+        parts.push(`created:>=${state.createdAfter}`);
+      }
+
+      // Last Pushed preset
+      if (state.pushedPreset) {
+        const dateStr = computePushedDate(state.pushedPreset);
+        if (dateStr) parts.push(`pushed:>=${dateStr}`);
+      }
+
+      // Fork flag
+      if (state.forkMode === 'true') {
+        parts.push('fork:true');
+      } else if (state.forkMode === 'only') {
+        parts.push('fork:only');
+      }
+
+      // Archived flag
+      if (state.archivedMode === 'false') {
+        parts.push('archived:false');
+      } else if (state.archivedMode === 'true') {
+        parts.push('archived:true');
+      }
+
+      // Good first issues / Help wanted / Template
+      if (state.goodFirstIssues) parts.push('good-first-issues:>0');
+      if (state.helpWantedIssues) parts.push('help-wanted-issues:>0');
+      if (state.templateOnly) parts.push('is:template');
+
+      // GitHub requires at least one non-negated search qualifier
+      if (parts.length === 0 || parts.every(p => p.startsWith('archived:false'))) {
+        parts.unshift('stars:>=0');
+      }
+
+      return parts.join(' ');
+    }
+
+    function computePushedDate(preset) {
+      const now = new Date();
+      if (preset === 'this-year') {
+        return `${now.getFullYear()}-01-01`;
+      }
+      const days = parseInt(preset, 10);
+      if (!isNaN(days)) {
+        const past = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+        return past.toISOString().split('T')[0];
+      }
+      return '';
+    }
+
+    /**
+     * Execute GitHub REST API Search
+     */
+    async function executeSearch(resetPage = false) {
+      if (resetPage) state.page = 1;
+
+      const query = buildGitHubQuery();
+      document.getElementById('live-query-display').textContent = query;
+
+      if (state.activeTab === 'bookmarks') {
+        renderCurrentView();
+        return;
+      }
+
+      // Cancel in-flight request if user changed filters rapidly
+      if (activeAbortController) {
+        activeAbortController.abort();
+      }
+      activeAbortController = new AbortController();
+
+      state.isLoading = true;
+      hideErrorBanner();
+      renderSkeletons();
+
+      const params = new URLSearchParams({
+        q: query,
+        order: state.order,
+        per_page: String(state.perPage),
+        page: String(state.page)
+      });
+      if (state.sort) {
+        params.set('sort', state.sort);
+      }
+
+      const url = `https://api.github.com/search/repositories?${params.toString()}`;
+      const headers = {
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      if (state.token) {
+        headers['Authorization'] = `Bearer ${state.token}`;
+      }
+
+      try {
+        const response = await fetch(url, {
+          headers,
+          signal: activeAbortController.signal
+        });
+
+        // Parse Rate Limit headers
+        updateRateLimitFromHeaders(response.headers);
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          if (response.status === 403 || response.status === 429) {
+            const resetSec = getSecondsUntilReset();
+            throw new Error(
+              `GitHub Search API rate limit reached. ${
+                resetSec > 0 ? `Resets in ${resetSec}s.` : 'Please wait a moment.'
+              } ${!state.token ? 'Add a free GitHub API Token in the top bar to triple your limit (30 req/min).' : ''}`
+            );
+          }
+          if (response.status === 422) {
+            throw new Error(errData.message || 'Invalid search query or beyond GitHub’s 1,000-result pagination cap. Try narrowing your star or date filters.');
+          }
+          throw new Error(errData.message || `GitHub API returned HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        state.totalCount = data.total_count || 0;
+        state.items = data.items || [];
+        state.isLoading = false;
+        renderCurrentView();
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        state.isLoading = false;
+        state.items = [];
+        renderCurrentView();
+        showErrorBanner('Search Request Failed', err.message);
+      }
+    }
+
+    function scheduleSearch(resetPage = true, delay = 380) {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => executeSearch(resetPage), delay);
+    }
+
+    /**
+     * Rate Limit Tracking & Countdown
+     */
+    function updateRateLimitFromHeaders(headers) {
+      const remaining = headers.get('X-RateLimit-Remaining');
+      const limit = headers.get('X-RateLimit-Limit');
+      const reset = headers.get('X-RateLimit-Reset');
+
+      if (remaining !== null) state.rateLimit.remaining = parseInt(remaining, 10);
+      if (limit !== null) state.rateLimit.limit = parseInt(limit, 10);
+      if (reset !== null) state.rateLimit.resetTimestamp = parseInt(reset, 10);
+
+      renderRateLimitBadge();
+    }
+
+    function getSecondsUntilReset() {
+      if (!state.rateLimit.resetTimestamp) return 0;
+      const nowSec = Math.floor(Date.now() / 1000);
+      return Math.max(0, state.rateLimit.resetTimestamp - nowSec);
+    }
+
+    function renderRateLimitBadge() {
+      const textEl = document.getElementById('rate-limit-text');
+      const resetEl = document.getElementById('rate-limit-reset');
+      const dotEl = document.getElementById('rate-limit-dot');
+
+      if (state.rateLimit.remaining === null) return;
+
+      textEl.textContent = `${state.rateLimit.remaining} / ${state.rateLimit.limit}`;
+
+      if (state.rateLimit.remaining === 0) {
+        dotEl.className = 'w-2 h-2 rounded-full bg-gh-danger';
+      } else if (state.rateLimit.remaining <= 3) {
+        dotEl.className = 'w-2 h-2 rounded-full bg-gh-warning';
+      } else {
+        dotEl.className = 'w-2 h-2 rounded-full bg-gh-success';
+      }
+
+      const secLeft = getSecondsUntilReset();
+      resetEl.textContent = secLeft > 0 ? `(resets in ${secLeft}s)` : '';
+    }
+
+    function startRateLimitCountdownTimer() {
+      clearInterval(rateLimitInterval);
+      rateLimitInterval = setInterval(() => {
+        if (state.rateLimit.resetTimestamp) {
+          renderRateLimitBadge();
+        }
+      }, 1000);
+    }
+
+    /**
+     * Render Current View (Explore Results vs Saved Bookmarks)
+     */
+    function renderCurrentView() {
+      const container = document.getElementById('repo-results-container');
+      const heading = document.getElementById('results-count-heading');
+      const paginationBar = document.getElementById('pagination-bar');
+      const sortControls = document.getElementById('explore-sort-controls');
+
+      // Apply Grid vs List layout classes
+      if (state.viewMode === 'grid') {
+        container.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4';
+      } else {
+        container.className = 'flex flex-col gap-3';
+      }
+
+      if (state.activeTab === 'bookmarks') {
+        sortControls.classList.add('hidden');
+        paginationBar.classList.add('hidden');
+        heading.textContent = `${state.bookmarks.length.toLocaleString()} Saved Bookmark${state.bookmarks.length === 1 ? '' : 's'}`;
+
+        if (state.bookmarks.length === 0) {
+          container.className = 'block';
+          container.innerHTML = `
+            <div class="bg-gh-subtle border border-gh-border rounded-xl p-10 text-center space-y-3">
+              <div class="w-12 h-12 rounded-full bg-gh-canvas border border-gh-border flex items-center justify-center mx-auto text-gh-muted">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                </svg>
+              </div>
+              <h3 class="text-base font-semibold text-white">No saved bookmarks yet</h3>
+              <p class="text-xs text-gh-muted max-w-md mx-auto">Click the bookmark icon on any repository card while exploring GitHub to save it locally for quick access.</p>
+              <button type="button" onclick="switchTab('explore')" class="mt-2 px-4 py-2 rounded-lg bg-gh-accent hover:bg-gh-accentHover text-xs font-semibold text-white transition">
+                Back to Explore All GitHub
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = state.bookmarks.map(repo => createRepoCardHTML(repo)).join('');
+        attachCardEventListeners(state.bookmarks);
+        return;
+      }
+
+      // Explore mode
+      sortControls.classList.remove('hidden');
+
+      if (state.isLoading) {
+        heading.textContent = 'Searching GitHub repositories...';
+        return;
+      }
+
+      const formattedTotal = state.totalCount.toLocaleString();
+      const accessibleMax = Math.min(state.totalCount, 1000);
+      heading.innerHTML = `<span class="font-mono text-gh-accentHover">${formattedTotal}</span> matching repositor${state.totalCount === 1 ? 'y' : 'ies'}`;
+
+      if (state.items.length === 0) {
+        paginationBar.classList.add('hidden');
+        container.className = 'block';
+        container.innerHTML = `
+          <div class="bg-gh-subtle border border-gh-border rounded-xl p-10 text-center space-y-3">
+            <div class="w-12 h-12 rounded-full bg-gh-canvas border border-gh-border flex items-center justify-center mx-auto text-gh-muted">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+            <h3 class="text-base font-semibold text-white">No repositories matched your filters</h3>
+            <p class="text-xs text-gh-muted max-w-md mx-auto">Try loosening your star minimum, removing a topic filter, or resetting all filters to broaden your search.</p>
+            <button type="button" onclick="resetAllFilters()" class="mt-2 px-4 py-2 rounded-lg bg-gh-subtle hover:bg-gh-overlay border border-gh-border text-xs font-semibold text-white transition">
+              Reset All Filters
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.items.map(repo => createRepoCardHTML(repo)).join('');
+      attachCardEventListeners(state.items);
+      renderPagination(accessibleMax);
+    }
+
+    /**
+     * Render Skeleton Loading Cards
+     */
+    function renderSkeletons() {
+      const container = document.getElementById('repo-results-container');
+      const count = Math.min(state.perPage, 12);
+      if (state.viewMode === 'grid') {
+        container.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4';
+      } else {
+        container.className = 'flex flex-col gap-3';
+      }
+      container.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="bg-gh-subtle border border-gh-border rounded-xl p-4 space-y-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-full skeleton"></div>
+            <div class="h-4 w-44 rounded skeleton"></div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="h-3 w-full rounded skeleton"></div>
+            <div class="h-3 w-4/5 rounded skeleton"></div>
+          </div>
+          <div class="flex gap-1.5 pt-1">
+            <div class="h-5 w-14 rounded-full skeleton"></div>
+            <div class="h-5 w-16 rounded-full skeleton"></div>
+            <div class="h-5 w-12 rounded-full skeleton"></div>
+          </div>
+          <div class="pt-3 border-t border-gh-border/60 flex justify-between">
+            <div class="h-4 w-32 rounded skeleton"></div>
+            <div class="h-7 w-24 rounded skeleton"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * Generate Repository Card HTML
+     */
+    function createRepoCardHTML(repo) {
+      const bookmarked = isRepoBookmarked(repo.id);
+      const langColor = repo.language ? (LANGUAGE_COLORS[repo.language] || '#8b949e') : null;
+      const topics = (repo.topics || []).slice(0, 6);
+      const isList = state.viewMode === 'list';
+
+      // Status badges
+      const badges = [];
+      if (repo.archived) {
+        badges.push(`<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gh-warning/15 text-gh-warning border border-gh-warning/30">Archived</span>`);
+      }
+      if (repo.fork) {
+        badges.push(`<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gh-overlay text-gh-muted border border-gh-border">Fork</span>`);
+      }
+      if (repo.is_template) {
+        badges.push(`<span class="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-gh-success/15 text-emerald-400 border border-gh-success/30">Template</span>`);
+      }
+
+      const licenseName = repo.license && repo.license.spdx_id && repo.license.spdx_id !== 'NOASSERTION'
+        ? repo.license.spdx_id
+        : null;
+
+      return `
+        <article class="min-w-0 bg-gh-subtle hover:border-gh-muted/60 border border-gh-border rounded-xl p-4 flex flex-col justify-between gap-3 transition group">
+          <div class="space-y-2.5 min-w-0">
+            <!-- Header Row: Avatar, Title, Badges, Bookmark -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="${escapeHTML(repo.owner.avatar_url)}" alt="${escapeHTML(repo.owner.login)}" loading="lazy" onerror="this.src='https://placehold.co/32x32/161b22/8b949e?text=GH'" class="w-7 h-7 rounded-full border border-gh-border bg-gh-canvas shrink-0" />
+                <div class="min-w-0">
+                  <a href="${escapeHTML(repo.html_url)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-sm sm:text-[15px] text-gh-accentHover hover:underline block truncate" title="${escapeHTML(repo.full_name)}">
+                    <span class="text-gh-muted font-normal">${escapeHTML(repo.owner.login)}/</span>${escapeHTML(repo.name)}
+                  </a>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${badges.join('')}
+                <button type="button" data-bookmark-id="${repo.id}" class="bookmark-toggle-btn p-1.5 rounded-lg border ${
+                  bookmarked
+                    ? 'bg-gh-warning/15 border-gh-warning/40 text-gh-warning'
+                    : 'bg-gh-canvas border-gh-border text-gh-muted hover:text-white'
+                } transition" title="${bookmarked ? 'Remove Bookmark' : 'Save Bookmark'}" aria-label="Toggle Bookmark">
+                  <svg class="w-4 h-4" fill="${bookmarked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <p class="text-xs sm:text-[13px] text-gh-text/85 leading-relaxed ${isList ? 'line-clamp-2' : 'line-clamp-3'}">
+              ${repo.description ? escapeHTML(repo.description) : '<span class="italic text-gh-muted">No description provided.</span>'}
+            </p>
+
+            <!-- Interactive Topic Chips -->
+            ${topics.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                ${topics.map(topic => `
+                  <button type="button" data-topic="${escapeHTML(topic)}" class="card-topic-chip px-2 py-0.5 rounded-full text-[11px] font-medium bg-gh-accent/10 hover:bg-gh-accent/25 text-gh-accentHover border border-gh-accent/20 transition" title="Filter by topic:${escapeHTML(topic)}">
+                    ${escapeHTML(topic)}
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Bottom Metadata & Actions -->
+          <div class="pt-3 border-t border-gh-border/70 space-y-2.5">
+            <!-- Metrics Row -->
+            <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] text-gh-muted">
+              ${repo.language ? `
+                <span class="inline-flex items-center gap-1.5 text-gh-text font-medium">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${langColor};"></span>
+                  ${escapeHTML(repo.language)}
+                </span>
+              ` : ''}
+
+              <span class="inline-flex items-center gap-1 font-mono" title="${repo.stargazers_count.toLocaleString()} stars">
+                <svg class="w-3.5 h-3.5 text-gh-warning" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                </svg>
+                ${formatCompactNumber(repo.stargazers_count)}
+              </span>
+
+              <span class="inline-flex items-center gap-1 font-mono" title="${repo.forks_count.toLocaleString()} forks">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"/>
+                </svg>
+                ${formatCompactNumber(repo.forks_count)}
+              </span>
+
+              <span class="inline-flex items-center gap-1 font-mono" title="${repo.open_issues_count.toLocaleString()} open issues">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                ${formatCompactNumber(repo.open_issues_count)}
+              </span>
+
+              ${licenseName ? `
+                <span class="inline-flex items-center gap-1 font-mono">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
+                  </svg>
+                  ${escapeHTML(licenseName)}
+                </span>
+              ` : ''}
+
+              <span class="font-mono" title="Repository size">${formatRepoSize(repo.size)}</span>
+              <span>Updated ${formatRelativeTime(repo.updated_at)}</span>
+            </div>
+
+            <!-- Card Action Buttons -->
+            <div class="flex items-center gap-2 pt-0.5">
+              <button type="button" data-inspect-id="${repo.id}" class="quick-inspect-btn flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-gh-canvas hover:bg-gh-overlay border border-gh-border text-xs font-medium text-gh-text hover:text-white transition">
+                <svg class="w-3.5 h-3.5 text-gh-accentHover" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+                <span>Quick Inspect</span>
+              </button>
+              <a href="${escapeHTML(repo.html_url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-gh-canvas hover:bg-gh-overlay border border-gh-border text-xs font-medium text-gh-muted hover:text-white transition">
+                <span>GitHub</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                </svg>
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function attachCardEventListeners(repoList) {
+      const repoMap = new Map(repoList.map(r => [String(r.id), r]));
+
+      document.querySelectorAll('.bookmark-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const repo = repoMap.get(btn.dataset.bookmarkId);
+          if (repo) toggleBookmark(repo);
+        });
+      });
+
+      document.querySelectorAll('.quick-inspect-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const repo = repoMap.get(btn.dataset.inspectId);
+          if (repo) openQuickInspectModal(repo);
+        });
+      });
+
+      document.querySelectorAll('.card-topic-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const topic = chip.dataset.topic;
+          if (topic) {
+            if (state.activeTab === 'bookmarks') switchTab('explore');
+            addTopicFilter(topic);
+          }
+        });
+      });
+    }
+
+    /**
+     * Pagination Renderer
+     */
+    function renderPagination(accessibleMax) {
+      const bar = document.getElementById('pagination-bar');
+      const summary = document.getElementById('pagination-summary');
+      const buttonsContainer = document.getElementById('pagination-buttons');
+
+      const totalPages = Math.max(1, Math.ceil(accessibleMax / state.perPage));
+      if (totalPages <= 1) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      const startItem = (state.page - 1) * state.perPage + 1;
+      const endItem = Math.min(state.page * state.perPage, accessibleMax);
+      summary.textContent = `Showing ${startItem.toLocaleString()}–${endItem.toLocaleString()} of ${accessibleMax.toLocaleString()} accessible results`;
+
+      const pages = generatePageRange(state.page, totalPages);
+      let html = `
+        <button type="button" data-page="${state.page - 1}" ${state.page === 1 ? 'disabled' : ''} class="page-nav-btn px-3 py-1.5 rounded-lg border border-gh-border bg-gh-canvas hover:bg-gh-overlay disabled:opacity-40 disabled:pointer-events-none text-xs font-medium text-gh-text transition">
+          Previous
+        </button>
+      `;
+
+      pages.forEach(p => {
+        if (p === '...') {
+          html += `<span class="px-2 py-1 text-xs text-gh-muted">...</span>`;
+        } else {
+          const active = p === state.page;
+          html += `
+            <button type="button" data-page="${p}" class="page-nav-btn px-3 py-1.5 rounded-lg border text-xs font-mono transition ${
+              active
+                ? 'bg-gh-accent border-gh-accent text-white font-semibold'
+                : 'bg-gh-canvas border-gh-border text-gh-text hover:bg-gh-overlay'
+            }">
+              ${p}
+            </button>
+          `;
+        }
+      });
+
+      html += `
+        <button type="button" data-page="${state.page + 1}" ${state.page >= totalPages ? 'disabled' : ''} class="page-nav-btn px-3 py-1.5 rounded-lg border border-gh-border bg-gh-canvas hover:bg-gh-overlay disabled:opacity-40 disabled:pointer-events-none text-xs font-medium text-gh-text transition">
+          Next
+        </button>
+      `;
+
+      buttonsContainer.innerHTML = html;
+      buttonsContainer.querySelectorAll('.page-nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetPage = parseInt(btn.dataset.page, 10);
+          if (!isNaN(targetPage) && targetPage >= 1 && targetPage <= totalPages && targetPage !== state.page) {
+            state.page = targetPage;
+            executeSearch(false);
+            document.getElementById('results-top').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+    }
+
+    function generatePageRange(current, total) {
+      if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+      if (current <= 4) return [1, 2, 3, 4, 5, '...', total];
+      if (current >= total - 3) return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+      return [1, '...', current - 1, current, current + 1, '...', total];
+    }
+
+    /**
+     * Quick-Inspect Modal + Live README.md Fetcher
+     */
+    async function openQuickInspectModal(repo) {
+      const modal = document.getElementById('inspect-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+
+      // Populate metadata
+      const avatar = document.getElementById('inspect-avatar');
+      avatar.src = repo.owner.avatar_url;
+      avatar.onerror = () => { avatar.src = 'https://placehold.co/32x32/161b22/8b949e?text=GH'; };
+
+      document.getElementById('inspect-title').textContent = repo.full_name;
+      document.getElementById('inspect-subtitle').textContent = repo.description || 'No description provided';
+      document.getElementById('inspect-github-link').href = repo.html_url;
+
+      document.getElementById('inspect-stars').textContent = `${repo.stargazers_count.toLocaleString()} ★ / ${(repo.watchers_count ?? repo.stargazers_count).toLocaleString()}`;
+      document.getElementById('inspect-forks').textContent = `${repo.forks_count.toLocaleString()} / ${repo.open_issues_count.toLocaleString()}`;
+      document.getElementById('inspect-branch-size').textContent = `${repo.default_branch || 'main'} · ${formatRepoSize(repo.size)}`;
+
+      const licenseStr = (repo.license && repo.license.spdx_id && repo.license.spdx_id !== 'NOASSERTION') ? repo.license.spdx_id : 'No License';
+      const createdDate = repo.created_at ? new Date(repo.created_at).toLocaleDateString() : 'Unknown';
+      document.getElementById('inspect-license-created').textContent = `${licenseStr} · ${createdDate}`;
+
+      document.getElementById('inspect-clone-https').value = repo.clone_url || `https://github.com/${repo.full_name}.git`;
+      document.getElementById('inspect-clone-ssh').value = repo.ssh_url || `git@github.com:${repo.full_name}.git`;
+
+      const homepageRow = document.getElementById('inspect-homepage-row');
+      const homepageLink = document.getElementById('inspect-homepage-link');
+      if (repo.homepage && repo.homepage.trim()) {
+        homepageRow.classList.remove('hidden');
+        homepageRow.classList.add('flex');
+        homepageLink.href = repo.homepage.startsWith('http') ? repo.homepage : `https://${repo.homepage}`;
+        homepageLink.textContent = repo.homepage;
+      } else {
+        homepageRow.classList.add('hidden');
+        homepageRow.classList.remove('flex');
+      }
+
+      // Fetch README.md
+      const readmeContainer = document.getElementById('inspect-readme-content');
+      const readmeStatus = document.getElementById('readme-status');
+      readmeStatus.textContent = 'Fetching README...';
+      readmeContainer.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="h-5 w-1/3 rounded skeleton"></div>
+          <div class="h-3.5 w-full rounded skeleton"></div>
+          <div class="h-3.5 w-5/6 rounded skeleton"></div>
+          <div class="h-24 w-full rounded skeleton"></div>
+        </div>
+      `;
+
+      const headers = {
+        'Accept': 'application/vnd.github.html+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      if (state.token) {
+        headers['Authorization'] = `Bearer ${state.token}`;
+      }
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo.full_name}/readme`, { headers });
+        if (!res.ok) {
+          if (res.status === 404) {
+            readmeStatus.textContent = 'No README';
+            readmeContainer.innerHTML = `<p class="text-xs text-gh-muted italic">This repository does not contain a README file.</p>`;
+            return;
+          }
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const htmlContent = await res.text();
+        readmeStatus.textContent = 'Rendered via GitHub API';
+        readmeContainer.innerHTML = htmlContent;
+
+        // Ensure relative links & images inside README resolve properly against GitHub
+        const defaultBranch = repo.default_branch || 'main';
+        readmeContainer.querySelectorAll('a').forEach(a => {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+          const href = a.getAttribute('href');
+          if (href && !href.startsWith('http') && !href.startsWith('#') && !href.startsWith('mailto:')) {
+            a.href = `https://github.com/${repo.full_name}/blob/${defaultBranch}/${href.replace(/^\.?\//, '')}`;
+          }
+        });
+        readmeContainer.querySelectorAll('img').forEach(img => {
+          const src = img.getAttribute('src');
+          if (src && !src.startsWith('http') && !src.startsWith('data:')) {
+            img.src = `https://raw.githubusercontent.com/${repo.full_name}/${defaultBranch}/${src.replace(/^\.?\//, '')}`;
+          }
+        });
+      } catch (err) {
+        readmeStatus.textContent = 'Preview unavailable';
+        readmeContainer.innerHTML = `<p class="text-xs text-gh-muted">Unable to load README preview (${escapeHTML(err.message)}). You can read it directly on <a href="${escapeHTML(repo.html_url)}" target="_blank" rel="noopener noreferrer" class="text-gh-accentHover underline">GitHub</a>.</p>`;
+      }
+    }
+
+    function closeQuickInspectModal() {
+      const modal = document.getElementById('inspect-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    /**
+     * Sidebar Filter UI Helpers
+     */
+    function renderLanguagePills() {
+      const container = document.getElementById('language-pills');
+      container.innerHTML = POPULAR_LANGUAGES.map(lang => {
+        const active = state.language.toLowerCase() === lang.toLowerCase();
+        const color = LANGUAGE_COLORS[lang] || '#8b949e';
+        return `
+          <button type="button" data-lang="${lang}" class="lang-pill-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border transition ${
+            active
+              ? 'bg-gh-accent/20 border-gh-accent text-white font-medium'
+              : 'bg-gh-canvas border-gh-border text-gh-muted hover:text-gh-text hover:border-gh-muted/60'
+          }">
+            <span class="w-2 h-2 rounded-full" style="background-color: ${color};"></span>
+            <span>${lang}</span>
+          </button>
+        `;
+      }).join('');
+
+      const clearBtn = document.getElementById('clear-lang-btn');
+      if (state.language) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      container.querySelectorAll('.lang-pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const selected = btn.dataset.lang;
+          state.language = (state.language.toLowerCase() === selected.toLowerCase()) ? '' : selected;
+          document.getElementById('custom-language-input').value = POPULAR_LANGUAGES.includes(state.language) ? '' : state.language;
+          renderLanguagePills();
+          executeSearch(true);
+        });
+      });
+    }
+
+    function renderSuggestedTopics() {
+      const container = document.getElementById('suggested-topics');
+      container.innerHTML = SUGGESTED_TOPICS.map(topic => `
+        <button type="button" data-topic="${topic}" class="suggested-topic-btn px-2 py-0.5 rounded-md text-[11px] font-mono bg-gh-canvas hover:bg-gh-overlay border border-gh-border text-gh-muted hover:text-gh-accentHover transition">
+          +${topic}
+        </button>
+      `).join('');
+
+      container.querySelectorAll('.suggested-topic-btn').forEach(btn => {
+        btn.addEventListener('click', () => addTopicFilter(btn.dataset.topic));
+      });
+    }
+
+    function addTopicFilter(rawTopic) {
+      const clean = rawTopic.trim().toLowerCase().replace(/^topic:/, '').replace(/\s+/g, '-');
+      if (!clean) return;
+      if (!state.topics.includes(clean)) {
+        state.topics.push(clean);
+        renderActiveTopics();
+        executeSearch(true);
+      }
+    }
+
+    function removeTopicFilter(topic) {
+      state.topics = state.topics.filter(t => t !== topic);
+      renderActiveTopics();
+      executeSearch(true);
+    }
+
+    function renderActiveTopics() {
+      const container = document.getElementById('active-topics-list');
+      container.innerHTML = state.topics.map(t => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-mono bg-gh-accent/20 text-gh-accentHover border border-gh-accent/40">
+          <span>${escapeHTML(t)}</span>
+          <button type="button" data-remove-topic="${escapeHTML(t)}" class="hover:text-white ml-0.5" aria-label="Remove topic ${escapeHTML(t)}">&times;</button>
+        </span>
+      `).join('');
+
+      container.querySelectorAll('[data-remove-topic]').forEach(btn => {
+        btn.addEventListener('click', () => removeTopicFilter(btn.dataset.removeTopic));
+      });
+    }
+
+    function updateStarPresetHighlights() {
+      document.querySelectorAll('.star-preset-btn').forEach(btn => {
+        const match = btn.dataset.min === state.starsMin && btn.dataset.max === state.starsMax;
+        btn.className = match
+          ? 'star-preset-btn py-1 rounded-md text-xs font-mono border border-gh-accent bg-gh-accent/20 text-gh-accentHover font-semibold transition'
+          : 'star-preset-btn py-1 rounded-md text-xs font-mono border border-gh-border bg-gh-canvas hover:bg-gh-overlay text-gh-muted transition';
+      });
+    }
+
+    function resetAllFilters() {
+      state.keyword = '';
+      state.scopes = [];
+      state.language = '';
+      state.starsMin = '1001';
+      state.starsMax = '';
+      state.forksMin = '';
+      state.forksMax = '';
+      state.topics = [];
+      state.owner = '';
+      state.license = '';
+      state.createdAfter = '';
+      state.pushedPreset = '';
+      state.forkMode = 'exclude';
+      state.archivedMode = 'false';
+      state.goodFirstIssues = false;
+      state.helpWantedIssues = false;
+      state.templateOnly = false;
+      state.sort = 'stars';
+      state.order = 'desc';
+      state.page = 1;
+
+      // Sync DOM inputs
+      document.getElementById('keyword-input').value = '';
+      document.getElementById('clear-keyword-btn').classList.add('hidden');
+      document.getElementById('scope-name').checked = false;
+      document.getElementById('scope-description').checked = false;
+      document.getElementById('scope-readme').checked = false;
+      document.getElementById('custom-language-input').value = '';
+      document.getElementById('stars-min').value = '1001';
+      document.getElementById('stars-max').value = '';
+      document.getElementById('forks-min').value = '';
+      document.getElementById('forks-max').value = '';
+      document.getElementById('topic-input').value = '';
+      document.getElementById('owner-input').value = '';
+      document.getElementById('license-select').value = '';
+      document.getElementById('created-after').value = '';
+      document.getElementById('pushed-preset').value = '';
+      document.getElementById('fork-mode').value = 'exclude';
+      document.getElementById('archived-mode').value = 'false';
+      document.getElementById('toggle-good-first').checked = false;
+      document.getElementById('toggle-help-wanted').checked = false;
+      document.getElementById('toggle-template').checked = false;
+      document.getElementById('sort-select').value = 'stars';
+      document.getElementById('order-label').textContent = 'Desc';
+      document.getElementById('order-icon').style.transform = 'rotate(0deg)';
+
+      renderLanguagePills();
+      renderActiveTopics();
+      updateStarPresetHighlights();
+      executeSearch(true);
+      showToast('Filters reset to default (>1,000 stars)', 'info');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const exploreBtn = document.getElementById('tab-explore');
+      const bookmarksBtn = document.getElementById('tab-bookmarks');
+
+      if (tab === 'explore') {
+        exploreBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-gh-subtle text-white border border-gh-border shadow-sm transition';
+        bookmarksBtn.className = 'px-3 py-1.5 rounded-md text-xs font-medium text-gh-muted hover:text-white flex items-center gap-1.5 transition';
+        hideErrorBanner();
+        executeSearch(false);
+      } else {
+        bookmarksBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-gh-subtle text-white border border-gh-border shadow-sm flex items-center gap-1.5 transition';
+        exploreBtn.className = 'px-3 py-1.5 rounded-md text-xs font-medium text-gh-muted hover:text-white transition';
+        hideErrorBanner();
+        renderCurrentView();
+      }
+    }
+
+    /**
+     * Token Modal & UI Helpers
+     */
+    function updateTokenUI() {
+      const label = document.getElementById('token-btn-label');
+      const patInput = document.getElementById('pat-input');
+      if (state.token) {
+        label.textContent = 'Token Active';
+        label.classList.add('text-gh-success');
+        patInput.value = state.token;
+      } else {
+        label.textContent = 'API Token';
+        label.classList.remove('text-gh-success');
+        patInput.value = '';
+      }
+    }
+
+    function openTokenModal() {
+      const modal = document.getElementById('token-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeTokenModal() {
+      const modal = document.getElementById('token-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    /**
+     * Bind All Event Listeners
+     */
+    function bindEventListeners() {
+      // Mobile Sidebar Drawer
+      const sidebar = document.getElementById('filter-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const openSidebar = () => {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      };
+      const closeSidebar = () => {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      };
+      document.getElementById('mobile-filter-btn').addEventListener('click', openSidebar);
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
+      backdrop.addEventListener('click', closeSidebar);
+
+      // Brand reset
+      document.getElementById('brand-reset').addEventListener('click', (e) => {
+        e.preventDefault();
+        switchTab('explore');
+        resetAllFilters();
+      });
+
+      // Reset all filters button
+      document.getElementById('reset-filters-btn').addEventListener('click', resetAllFilters);
+
+      // Browse 0+ Stars (All GitHub) quick button
+      document.getElementById('explore-all-unfiltered-btn').addEventListener('click', () => {
+        state.starsMin = '0';
+        state.starsMax = '';
+        document.getElementById('stars-min').value = '0';
+        document.getElementById('stars-max').value = '';
+        updateStarPresetHighlights();
+        if (state.activeTab === 'bookmarks') switchTab('explore');
+        executeSearch(true);
+        showToast('Now querying all public GitHub repositories (0+ stars)', 'info');
+      });
+
+      // Copy Live Query String
+      document.getElementById('copy-query-btn').addEventListener('click', () => {
+        const q = document.getElementById('live-query-display').textContent;
+        copyTextToClipboard(q, 'Copied search query to clipboard');
+      });
+
+      // Keywords & Scopes
+      const kwInput = document.getElementById('keyword-input');
+      const clearKwBtn = document.getElementById('clear-keyword-btn');
+      kwInput.addEventListener('input', () => {
+        state.keyword = kwInput.value;
+        clearKwBtn.classList.toggle('hidden', !state.keyword);
+        scheduleSearch(true);
+      });
+      clearKwBtn.addEventListener('click', () => {
+        kwInput.value = '';
+        state.keyword = '';
+        clearKwBtn.classList.add('hidden');
+        executeSearch(true);
+      });
+
+      ['scope-name', 'scope-description', 'scope-readme'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          state.scopes = ['scope-name', 'scope-description', 'scope-readme']
+            .map(elId => document.getElementById(elId))
+            .filter(el => el.checked)
+            .map(el => el.value);
+          if (state.keyword.trim()) scheduleSearch(true, 150);
+          else document.getElementById('live-query-display').textContent = buildGitHubQuery();
+        });
+      });
+
+      // Custom Language Input & Clear
+      const customLangInput = document.getElementById('custom-language-input');
+      customLangInput.addEventListener('input', () => {
+        state.language = customLangInput.value.trim();
+        renderLanguagePills();
+        scheduleSearch(true);
+      });
+      document.getElementById('clear-lang-btn').addEventListener('click', () => {
+        state.language = '';
+        customLangInput.value = '';
+        renderLanguagePills();
+        executeSearch(true);
+      });
+
+      // Star Presets & Inputs
+      document.querySelectorAll('.star-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.starsMin = btn.dataset.min;
+          state.starsMax = btn.dataset.max;
+          document.getElementById('stars-min').value = state.starsMin;
+          document.getElementById('stars-max').value = state.starsMax;
+          updateStarPresetHighlights();
+          executeSearch(true);
+        });
+      });
+
+      document.getElementById('stars-min').addEventListener('input', (e) => {
+        state.starsMin = e.target.value;
+        updateStarPresetHighlights();
+        scheduleSearch(true);
+      });
+      document.getElementById('stars-max').addEventListener('input', (e) => {
+        state.starsMax = e.target.value;
+        updateStarPresetHighlights();
+        scheduleSearch(true);
+      });
+
+      // Forks Range
+      document.getElementById('forks-min').addEventListener('input', (e) => {
+        state.forksMin = e.target.value;
+        scheduleSearch(true);
+      });
+      document.getElementById('forks-max').addEventListener('input', (e) => {
+        state.forksMax = e.target.value;
+        scheduleSearch(true);
+      });
+
+      // Topics Input
+      const topicInput = document.getElementById('topic-input');
+      document.getElementById('add-topic-btn').addEventListener('click', () => {
+        addTopicFilter(topicInput.value);
+        topicInput.value = '';
+      });
+      topicInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addTopicFilter(topicInput.value);
+          topicInput.value = '';
+        }
+      });
+
+      // Owner / Org
+      document.getElementById('owner-input').addEventListener('input', (e) => {
+        state.owner = e.target.value;
+        scheduleSearch(true);
+      });
+
+      // License
+      document.getElementById('license-select').addEventListener('change', (e) => {
+        state.license = e.target.value;
+        executeSearch(true);
+      });
+
+      // Dates
+      document.getElementById('created-after').addEventListener('change', (e) => {
+        state.createdAfter = e.target.value;
+        executeSearch(true);
+      });
+      document.getElementById('pushed-preset').addEventListener('change', (e) => {
+        state.pushedPreset = e.target.value;
+        executeSearch(true);
+      });
+
+      // Flags & Toggles
+      document.getElementById('fork-mode').addEventListener('change', (e) => {
+        state.forkMode = e.target.value;
+        executeSearch(true);
+      });
+      document.getElementById('archived-mode').addEventListener('change', (e) => {
+        state.archivedMode = e.target.value;
+        executeSearch(true);
+      });
+      document.getElementById('toggle-good-first').addEventListener('change', (e) => {
+        state.goodFirstIssues = e.target.checked;
+        executeSearch(true);
+      });
+      document.getElementById('toggle-help-wanted').addEventListener('change', (e) => {
+        state.helpWantedIssues = e.target.checked;
+        executeSearch(true);
+      });
+      document.getElementById('toggle-template').addEventListener('change', (e) => {
+        state.templateOnly = e.target.checked;
+        executeSearch(true);
+      });
+
+      // Tabs & View Mode
+      document.getElementById('tab-explore').addEventListener('click', () => switchTab('explore'));
+      document.getElementById('tab-bookmarks').addEventListener('click', () => switchTab('bookmarks'));
+
+      const gridBtn = document.getElementById('view-grid-btn');
+      const listBtn = document.getElementById('view-list-btn');
+      gridBtn.addEventListener('click', () => {
+        state.viewMode = 'grid';
+        gridBtn.className = 'p-1.5 rounded-md bg-gh-subtle text-white border border-gh-border';
+        listBtn.className = 'p-1.5 rounded-md text-gh-muted hover:text-white';
+        renderCurrentView();
+      });
+      listBtn.addEventListener('click', () => {
+        state.viewMode = 'list';
+        listBtn.className = 'p-1.5 rounded-md bg-gh-subtle text-white border border-gh-border';
+        gridBtn.className = 'p-1.5 rounded-md text-gh-muted hover:text-white';
+        renderCurrentView();
+      });
+
+      // Sort, Order, Per Page
+      document.getElementById('sort-select').addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        executeSearch(true);
+      });
+
+      document.getElementById('order-toggle-btn').addEventListener('click', () => {
+        state.order = state.order === 'desc' ? 'asc' : 'desc';
+        document.getElementById('order-label').textContent = state.order === 'desc' ? 'Desc' : 'Asc';
+        document.getElementById('order-icon').style.transform = state.order === 'desc' ? 'rotate(0deg)' : 'rotate(180deg)';
+        executeSearch(true);
+      });
+
+      document.getElementById('per-page-select').addEventListener('change', (e) => {
+        state.perPage = parseInt(e.target.value, 10);
+        executeSearch(true);
+      });
+
+      // Error Banner Buttons
+      document.getElementById('retry-btn').addEventListener('click', () => executeSearch(false));
+      document.getElementById('error-token-btn').addEventListener('click', openTokenModal);
+
+      // Token Modal Listeners
+      document.getElementById('open-token-modal-btn').addEventListener('click', openTokenModal);
+      document.getElementById('close-token-modal').addEventListener('click', closeTokenModal);
+      document.getElementById('cancel-token-btn').addEventListener('click', closeTokenModal);
+
+      document.getElementById('save-token-btn').addEventListener('click', () => {
+        const val = document.getElementById('pat-input').value.trim();
+        state.token = val;
+        if (val) {
+          sessionStorage.setItem('gh_explorer_pat', val);
+          showToast('GitHub API Token saved to sessionStorage', 'success');
+        } else {
+          sessionStorage.removeItem('gh_explorer_pat');
+        }
+        updateTokenUI();
+        closeTokenModal();
+        executeSearch(false);
+      });
+
+      document.getElementById('clear-token-btn').addEventListener('click', () => {
+        state.token = '';
+        sessionStorage.removeItem('gh_explorer_pat');
+        updateTokenUI();
+        closeTokenModal();
+        showToast('GitHub API Token removed', 'info');
+        executeSearch(false);
+      });
+
+      // Quick Inspect Modal Listeners
+      document.getElementById('close-inspect-modal').addEventListener('click', closeQuickInspectModal);
+      document.getElementById('inspect-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'inspect-modal') closeQuickInspectModal();
+      });
+      document.getElementById('token-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'token-modal') closeTokenModal();
+      });
+
+      document.querySelectorAll('.copy-input-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.dataset.copyTarget);
+          if (input) copyTextToClipboard(input.value, 'Clone command copied');
+        });
+      });
+
+      // Escape key closes open modals
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeQuickInspectModal();
+          closeTokenModal();
+          closeStudioModal();
+          closeSidebar();
+        }
+      });
+
+      // Visual Studio Modal Listeners
+      document.getElementById('open-studio-modal-btn').addEventListener('click', openStudioModal);
+      document.getElementById('close-studio-modal').addEventListener('click', closeStudioModal);
+      document.getElementById('studio-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'studio-modal') closeStudioModal();
+      });
+      document.getElementById('studio-randomize-btn').addEventListener('click', randomizeVisualStudio);
+      document.getElementById('studio-reset-btn').addEventListener('click', resetVisualStudio);
+
+      document.querySelectorAll('.studio-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchStudioTab(btn.dataset.studioTab));
+      });
+    }
+
+    /**
+     * Error Banner & Toast Notifications (No alert())
+     */
+    function showErrorBanner(title, message) {
+      const banner = document.getElementById('error-banner');
+      document.getElementById('error-title').textContent = title;
+      document.getElementById('error-message').textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    function hideErrorBanner() {
+      document.getElementById('error-banner').classList.add('hidden');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderClass = type === 'success' ? 'border-gh-success/60' : 'border-gh-border';
+      const iconColor = type === 'success' ? 'text-gh-success' : 'text-gh-accentHover';
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg bg-gh-overlay border ${borderClass} shadow-xl text-xs text-white transition-all duration-200`;
+      toast.innerHTML = `
+        <svg class="w-4 h-4 ${iconColor} shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <span>${escapeHTML(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(6px)';
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
+    }
+
+    /**
+     * Clipboard Helper using document.execCommand('copy')
+     */
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || 'Copied to clipboard', 'success');
+      } catch (err) {
+        showToast('Failed to copy text', 'info');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /**
+     * Formatting & Security Utilities
+     */
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatCompactNumber(num) {
+      if (num >= 1000000) return `${(num / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+      if (num >= 1000) return `${(num / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+      return String(num);
+    }
+
+    function formatRepoSize(kb) {
+      if (!kb && kb !== 0) return '--';
+      if (kb < 1024) return `${kb} KB`;
+      const mb = kb / 1024;
+      if (mb < 1024) return `${mb.toFixed(1)} MB`;
+      return `${(mb / 1024).toFixed(2)} GB`;
+    }
+
+    function formatRelativeTime(isoString) {
+      if (!isoString) return 'recently';
+      const diffSec = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
+      if (diffSec < 60) return 'just now';
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}m ago`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}h ago`;
+      const diffDay = Math.floor(diffHr / 24);
+      if (diffDay < 30) return `${diffDay}d ago`;
+      const diffMonth = Math.floor(diffDay / 30);
+      if (diffMonth < 12) return `${diffMonth}mo ago`;
+      return `${Math.floor(diffMonth / 12)}y ago`;
+    }
+
+    /* =========================================================================
+       25 THEMES WITH CUSTOM DESIGNS, 20 CURSOR EFFECTS & 15 CURSOR TRAILS ENGINE
+       ========================================================================= */
+
+    const THEMES_25 = [
+      { id: 'gh-dark', name: 'GitHub Dark', design: 'none', badge: 'Classic Slate', light: false, colors: { canvas: '13 17 23', subtle: '22 27 34', overlay: '28 33 40', inset: '1 4 9', border: '48 54 61', borderMuted: '33 38 45', text: '230 237 243', muted: '139 148 158', accent: '47 129 247', accentHover: '88 166 255', success: '35 134 54', successHover: '46 160 67', warning: '210 153 34', danger: '248 81 73' } },
+      { id: 'gh-light', name: 'GitHub Light', design: 'none', badge: 'Crisp Daylight', light: true, colors: { canvas: '246 248 250', subtle: '255 255 255', overlay: '243 244 246', inset: '234 238 242', border: '208 215 222', borderMuted: '216 222 228', text: '31 35 40', muted: '101 109 118', accent: '9 105 218', accentHover: '5 80 174', success: '26 127 55', successHover: '17 99 41', warning: '154 103 0', danger: '207 34 46' } },
+      { id: 'cyberpunk', name: 'Cyberpunk 2077', design: 'cyber-grid', badge: 'Cyber Grid', light: false, colors: { canvas: '12 10 24', subtle: '22 18 42', overlay: '34 27 64', inset: '7 5 15', border: '252 238 10', borderMuted: '65 48 112', text: '245 247 255', muted: '164 158 205', accent: '252 238 10', accentHover: '0 240 255', success: '0 255 159', successHover: '57 255 180', warning: '255 184 0', danger: '255 42 109' } },
+      { id: 'synthwave', name: 'Synthwave ’84', design: 'synthwave', badge: 'Outrun Grid', light: false, colors: { canvas: '26 16 48', subtle: '38 23 68', overlay: '52 31 92', inset: '18 10 34', border: '114 56 168', borderMuted: '74 38 112', text: '255 244 252', muted: '192 156 218', accent: '255 46 151', accentHover: '54 249 246', success: '114 241 184', successHover: '150 255 205', warning: '254 222 93', danger: '254 68 80' } },
+      { id: 'dracula', name: 'Dracula Gothic', design: 'aurora', badge: 'Vampire Aura', light: false, colors: { canvas: '40 42 54', subtle: '52 55 70', overlay: '68 71 90', inset: '30 31 41', border: '98 114 164', borderMuted: '68 71 90', text: '248 248 242', muted: '189 147 249', accent: '255 121 198', accentHover: '139 233 253', success: '80 250 123', successHover: '115 255 150', warning: '241 250 140', danger: '255 85 85' } },
+      { id: 'nord', name: 'Nordic Frost', design: 'glass', badge: 'Frosted Glass', light: false, colors: { canvas: '46 52 64', subtle: '59 66 82', overlay: '67 76 94', inset: '36 41 51', border: '76 86 106', borderMuted: '67 76 94', text: '236 239 244', muted: '165 177 198', accent: '136 192 208', accentHover: '143 188 187', success: '163 190 140', successHover: '180 205 158', warning: '235 203 139', danger: '191 97 106' } },
+      { id: 'matrix', name: 'Matrix Terminal', design: 'scanlines', badge: 'CRT Scanlines', light: false, colors: { canvas: '3 11 5', subtle: '7 22 10', overlay: '12 34 16', inset: '1 6 2', border: '22 101 52', borderMuted: '15 62 32', text: '187 247 208', muted: '74 222 128', accent: '34 197 94', accentHover: '74 222 128', success: '22 163 74', successHover: '34 197 94', warning: '250 204 21', danger: '248 113 113' } },
+      { id: 'tokyo-night', name: 'Tokyo Night', design: 'starfield', badge: 'City Starfield', light: false, colors: { canvas: '26 27 38', subtle: '36 40 59', overlay: '47 51 77', inset: '22 22 30', border: '65 72 104', borderMuted: '47 51 77', text: '192 202 245', muted: '122 162 247', accent: '122 162 247', accentHover: '125 207 255', success: '158 206 106', successHover: '175 220 125', warning: '224 175 104', danger: '247 118 142' } },
+      { id: 'solarized-dark', name: 'Solarized Dark', design: 'dots', badge: 'Precision Dots', light: false, colors: { canvas: '0 43 54', subtle: '7 54 66', overlay: '14 69 83', inset: '0 33 43', border: '88 110 117', borderMuted: '22 76 90', text: '238 232 213', muted: '147 161 161', accent: '38 139 210', accentHover: '42 161 152', success: '133 153 0', successHover: '155 178 10', warning: '181 137 0', danger: '220 50 47' } },
+      { id: 'solarized-light', name: 'Solarized Paper', design: 'dots', badge: 'Editorial Paper', light: true, colors: { canvas: '253 246 227', subtle: '238 232 213', overlay: '226 219 198', inset: '245 238 218', border: '188 181 161', borderMuted: '211 204 184', text: '7 54 66', muted: '88 110 117', accent: '38 139 210', accentHover: '42 161 152', success: '133 153 0', successHover: '108 125 0', warning: '181 137 0', danger: '220 50 47' } },
+      { id: 'monokai', name: 'Monokai Studio', design: 'stripes', badge: 'Diagonal Hatch', light: false, colors: { canvas: '39 40 34', subtle: '50 51 44', overlay: '64 65 56', inset: '28 29 24', border: '92 94 82', borderMuted: '68 70 60', text: '248 248 242', muted: '166 168 154', accent: '249 38 114', accentHover: '102 217 239', success: '166 226 46', successHover: '184 240 68', warning: '253 151 31', danger: '249 38 114' } },
+      { id: 'catppuccin', name: 'Catppuccin Mocha', design: 'aurora', badge: 'Pastel Velvet', light: false, colors: { canvas: '30 30 46', subtle: '49 50 68', overlay: '69 71 90', inset: '24 24 37', border: '88 91 112', borderMuted: '69 71 90', text: '205 214 244', muted: '166 173 200', accent: '203 166 247', accentHover: '245 194 231', success: '166 227 161', successHover: '185 240 180', warning: '249 226 175', danger: '243 139 168' } },
+      { id: 'gruvbox', name: 'Gruvbox Retro', design: 'stripes', badge: 'Analog Warmth', light: false, colors: { canvas: '40 40 40', subtle: '60 56 54', overlay: '80 73 69', inset: '29 32 33', border: '102 92 84', borderMuted: '80 73 69', text: '235 219 178', muted: '189 174 147', accent: '254 128 25', accentHover: '250 189 47', success: '184 187 38', successHover: '202 205 55', warning: '250 189 47', danger: '251 73 52' } },
+      { id: 'emerald', name: 'Emerald Biolume', design: 'aurora', badge: 'Forest Glow', light: false, colors: { canvas: '6 24 20', subtle: '12 38 32', overlay: '19 54 46', inset: '3 16 13', border: '32 92 78', borderMuted: '22 66 56', text: '226 248 242', muted: '134 196 180', accent: '16 185 129', accentHover: '52 211 153', success: '5 150 105', successHover: '16 185 129', warning: '245 158 11', danger: '244 63 94' } },
+      { id: 'bloodmoon', name: 'Crimson Bloodmoon', design: 'neon-glow', badge: 'Ruby Glow', light: false, colors: { canvas: '20 8 12', subtle: '36 14 20', overlay: '52 20 29', inset: '12 4 7', border: '127 29 29', borderMuted: '78 20 26', text: '254 226 226', muted: '220 155 162', accent: '239 68 68', accentHover: '248 113 113', success: '34 197 94', successHover: '74 222 128', warning: '251 191 36', danger: '225 29 72' } },
+      { id: 'abyss', name: 'Oceanic Abyss', design: 'dots', badge: 'Deep Sonar', light: false, colors: { canvas: '7 21 38', subtle: '13 34 58', overlay: '20 49 82', inset: '4 14 26', border: '36 82 128', borderMuted: '24 58 94', text: '224 242 254', muted: '125 178 220', accent: '14 165 233', accentHover: '56 189 248', success: '20 184 166', successHover: '45 212 191', warning: '250 204 21', danger: '244 63 94' } },
+      { id: 'amethyst', name: 'Royal Amethyst', design: 'glass', badge: 'Imperial Glass', light: false, colors: { canvas: '23 14 42', subtle: '37 23 66', overlay: '52 33 90', inset: '15 9 28', border: '107 70 193', borderMuted: '68 44 118', text: '245 240 255', muted: '186 168 224', accent: '168 85 247', accentHover: '216 180 254', success: '52 211 153', successHover: '110 231 183', warning: '251 191 36', danger: '244 63 94' } },
+      { id: 'blueprint', name: 'CAD Blueprint', design: 'blueprint', badge: 'Architect Grid', light: false, colors: { canvas: '12 45 94', subtle: '18 58 118', overlay: '25 74 146', inset: '8 32 70', border: '96 165 250', borderMuted: '59 130 246', text: '239 246 255', muted: '191 219 254', accent: '250 204 21', accentHover: '254 240 138', success: '74 222 128', successHover: '134 239 172', warning: '251 191 36', danger: '248 113 113' } },
+      { id: 'nebula', name: 'Cosmic Nebula', design: 'starfield', badge: 'Deep Space', light: false, colors: { canvas: '10 10 26', subtle: '20 20 46', overlay: '32 32 68', inset: '5 5 16', border: '79 70 229', borderMuted: '49 46 129', text: '238 242 255', muted: '165 180 252', accent: '99 102 241', accentHover: '167 139 250', success: '52 211 153', successHover: '110 231 183', warning: '251 191 36', danger: '244 63 94' } },
+      { id: 'desert', name: 'Sunset Canyon', design: 'aurora', badge: 'Warm Horizon', light: false, colors: { canvas: '34 18 16', subtle: '52 28 24', overlay: '72 39 34', inset: '22 11 10', border: '146 64 14', borderMuted: '96 48 36', text: '255 247 237', muted: '232 184 156', accent: '249 115 22', accentHover: '251 146 60', success: '132 204 22', successHover: '163 230 53', warning: '250 204 21', danger: '239 68 68' } },
+      { id: 'void-brutal', name: 'OLED Pitch Brutal', design: 'sharp-brutal', badge: 'Sharp 0px Void', light: false, colors: { canvas: '0 0 0', subtle: '12 12 12', overlay: '24 24 24', inset: '0 0 0', border: '255 255 255', borderMuted: '64 64 64', text: '255 255 255', muted: '163 163 163', accent: '255 255 255', accentHover: '212 212 212', success: '34 197 94', successHover: '74 222 128', warning: '250 204 21', danger: '239 68 68' } },
+      { id: 'sakura', name: 'Sakura Blossom', design: 'dots', badge: 'Floral Pastel', light: true, colors: { canvas: '255 245 247', subtle: '255 255 255', overlay: '254 228 235', inset: '252 231 238', border: '244 182 199', borderMuted: '249 208 219', text: '74 25 44', muted: '148 76 102', accent: '219 39 119', accentHover: '190 24 93', success: '22 163 74', successHover: '21 128 61', warning: '217 119 6', danger: '225 29 72' } },
+      { id: 'steampunk', name: 'Steampunk Brass', design: 'stripes', badge: 'Copper & Bronze', light: false, colors: { canvas: '28 22 17', subtle: '44 35 27', overlay: '62 49 38', inset: '18 14 11', border: '161 98 7', borderMuted: '92 68 44', text: '254 243 199', muted: '214 186 142', accent: '217 119 6', accentHover: '245 158 11', success: '101 163 13', successHover: '132 204 22', warning: '234 179 8', danger: '220 38 38' } },
+      { id: 'arctic-glass', name: 'Arctic Aurora Glass', design: 'glass', badge: 'Translucent Blur', light: false, colors: { canvas: '11 25 36', subtle: '18 39 56', overlay: '26 56 80', inset: '7 17 25', border: '56 189 248', borderMuted: '30 74 104', text: '240 249 255', muted: '147 197 228', accent: '34 211 238', accentHover: '103 232 249', success: '52 211 153', successHover: '110 231 183', warning: '251 191 36', danger: '251 113 133' } },
+      { id: 'lavender', name: 'Lavender Dream', design: 'aurora', badge: 'Soft Lilac', light: true, colors: { canvas: '245 243 255', subtle: '255 255 255', overlay: '237 233 254', inset: '233 228 252', border: '196 181 253', borderMuted: '221 214 254', text: '46 16 101', muted: '109 40 217', accent: '124 58 237', accentHover: '109 40 217', success: '22 163 74', successHover: '21 128 61', warning: '217 119 6', danger: '225 29 72' } }
+    ];
+
+    const CURSOR_EFFECTS_20 = [
+      { id: 'none', name: 'Default System Cursor', desc: 'Clean standard OS pointer' },
+      { id: 'crosshair', name: '1. Cyber Crosshair', desc: 'Rotating tactical reticle with ticks' },
+      { id: 'aura', name: '2. Neon Glow Aura', desc: 'Soft ambient radial light halo' },
+      { id: 'elastic', name: '3. Elastic Lag Ring', desc: 'Spring-physics outer ring follower' },
+      { id: 'sonar', name: '4. Sonar Radar Ping', desc: 'Expanding radar wave pulses' },
+      { id: 'spotlight', name: '5. Spotlight Torch', desc: 'Focused illuminating flashlight beam' },
+      { id: 'rgb', name: '6. RGB Chromatic Split', desc: 'Tri-color red/green/blue offset rings' },
+      { id: 'orbit', name: '7. Orbital Satellites', desc: 'Three glowing moons orbiting cursor' },
+      { id: 'shockwave', name: '8. Click Shockwave', desc: 'Explosive burst ring on every click' },
+      { id: 'pixel', name: '9. Retro 8-Bit Box', desc: 'Crisp pixelated target frame' },
+      { id: 'magnetic', name: '10. Magnetic Field Arcs', desc: 'Counter-rotating flux curves' },
+      { id: 'laser', name: '11. Laser Precision Sight', desc: 'Full-axis subtle alignment hairlines' },
+      { id: 'blackhole', name: '12. Black Hole Vortex', desc: 'Swirling gravitational accretion ring' },
+      { id: 'hex', name: '13. Hexagonal Shield', desc: 'Rotating cyber hexagon perimeter' },
+      { id: 'diamond', name: '14. Diamond Prism', desc: 'Rotating faceted crystal reticle' },
+      { id: 'heartbeat', name: '15. Heartbeat Pulse', desc: 'Rhythmic double-beat cardio ring' },
+      { id: 'starburst', name: '16. Starburst Halo', desc: '8-point rotating starlight rays' },
+      { id: 'plasma', name: '17. Harmonic Plasma Orb', desc: 'Organic wobbling energy sphere' },
+      { id: 'velocity', name: '18. Velocity Warp', desc: 'Stretches & rotates with pointer speed' },
+      { id: 'brackets', name: '19. Dev Code { }', desc: 'Curly braces framing your cursor' },
+      { id: 'scanner', name: '20. Telemetry HUD', desc: 'Live X/Y coordinate readout scanner' }
+    ];
+
+    const CURSOR_TRAILS_15 = [
+      { id: 'none', name: 'Off (No Trail)', desc: 'Disable particle & ribbon trails' },
+      { id: 'ribbon', name: '1. Neon Glow Ribbon', desc: 'Smooth tapered spline stroke' },
+      { id: 'stardust', name: '2. Stardust Sparkles', desc: 'Twinkling 4-point celestial stars' },
+      { id: 'rainbow', name: '3. Rainbow Prism', desc: 'Full-spectrum hue-shifting ribbon' },
+      { id: 'matrix', name: '4. Matrix Binary Code', desc: 'Falling 0 and 1 digital glyphs' },
+      { id: 'fire', name: '5. Fire Embers', desc: 'Rising glowing orange & gold sparks' },
+      { id: 'frost', name: '6. Frost Snowflakes', desc: 'Drifting crystalline ice particles' },
+      { id: 'pixels', name: '7. Cyber 8-Bit Pixels', desc: 'Retro arcade square blocks' },
+      { id: 'lightning', name: '8. Plasma Lightning', desc: 'Jagged electric arcs between points' },
+      { id: 'bubbles', name: '9. Iridescent Bubbles', desc: 'Floating translucent soap rings' },
+      { id: 'comet', name: '10. Incandescent Comet', desc: 'High-energy white-hot core streak' },
+      { id: 'sakura', name: '11. Sakura Petals', desc: 'Spinning cherry blossom petals' },
+      { id: 'echo', name: '12. Ghost Echo Rings', desc: 'Fading concentric afterimage ripples' },
+      { id: 'helix', name: '13. DNA Double Helix', desc: 'Intertwined sinusoidal twin strands' },
+      { id: 'confetti', name: '14. Party Confetti', desc: 'Colorful tumbling geometric confetti' },
+      { id: 'constellation', name: '15. Constellation Web', desc: 'Connected glowing node network' }
+    ];
+
+    const visualState = {
+      themeId: localStorage.getItem('gh_explorer_theme') || 'gh-dark',
+      cursorId: localStorage.getItem('gh_explorer_cursor') || 'none',
+      trailId: localStorage.getItem('gh_explorer_trail') || 'none',
+      activeTab: 'themes'
+    };
+
+    const pointerFX = {
+      x: -200,
+      y: -200,
+      prevX: -200,
+      prevY: -200,
+      vx: 0,
+      vy: 0,
+      elasticX: -200,
+      elasticY: -200,
+      active: false,
+      trailPoints: [],
+      particles: [],
+      shockwaves: [],
+      tick: 0
+    };
+
+    function initVisualStudio() {
+      applyThemeById(visualState.themeId, false);
+      renderStudioPanels();
+      updateStudioLabels();
+      startCursorFXCanvas();
+    }
+
+    function applyThemeById(themeId, announce = true) {
+      const theme = THEMES_25.find(t => t.id === themeId) || THEMES_25[0];
+      visualState.themeId = theme.id;
+      localStorage.setItem('gh_explorer_theme', theme.id);
+
+      const root = document.documentElement;
+      Object.entries(theme.colors).forEach(([key, rgbVal]) => {
+        const cssVar = '--gh-' + key.replace(/[A-Z]/g, m => '-' + m.toLowerCase());
+        root.style.setProperty(cssVar, rgbVal);
+      });
+
+      root.classList.toggle('light-theme', Boolean(theme.light));
+      document.body.dataset.design = theme.design || 'none';
+
+      updateStudioLabels();
+      renderStudioPanels();
+      if (announce) showToast(`Theme applied: ${theme.name}`, 'success');
+    }
+
+    function setCursorEffect(cursorId, announce = true) {
+      const fx = CURSOR_EFFECTS_20.find(c => c.id === cursorId) || CURSOR_EFFECTS_20[0];
+      visualState.cursorId = fx.id;
+      localStorage.setItem('gh_explorer_cursor', fx.id);
+      updateStudioLabels();
+      renderStudioPanels();
+      if (announce) showToast(`Cursor effect: ${fx.name}`, 'info');
+    }
+
+    function setCursorTrail(trailId, announce = true) {
+      const tr = CURSOR_TRAILS_15.find(t => t.id === trailId) || CURSOR_TRAILS_15[0];
+      visualState.trailId = tr.id;
+      pointerFX.trailPoints = [];
+      pointerFX.particles = [];
+      localStorage.setItem('gh_explorer_trail', tr.id);
+      updateStudioLabels();
+      renderStudioPanels();
+      if (announce) showToast(`Cursor trail: ${tr.name}`, 'info');
+    }
+
+    function updateStudioLabels() {
+      const t = THEMES_25.find(x => x.id === visualState.themeId) || THEMES_25[0];
+      const c = CURSOR_EFFECTS_20.find(x => x.id === visualState.cursorId) || CURSOR_EFFECTS_20[0];
+      const tr = CURSOR_TRAILS_15.find(x => x.id === visualState.trailId) || CURSOR_TRAILS_15[0];
+      const tEl = document.getElementById('active-theme-label');
+      const cEl = document.getElementById('active-cursor-label');
+      const trEl = document.getElementById('active-trail-label');
+      if (tEl) tEl.textContent = t.name;
+      if (cEl) cEl.textContent = c.name.replace(/^\d+\.\s*/, '');
+      if (trEl) trEl.textContent = tr.name.replace(/^\d+\.\s*/, '');
+    }
+
+    function renderStudioPanels() {
+      const themesPanel = document.getElementById('studio-panel-themes');
+      const cursorsPanel = document.getElementById('studio-panel-cursors');
+      const trailsPanel = document.getElementById('studio-panel-trails');
+      if (!themesPanel || !cursorsPanel || !trailsPanel) return;
+
+      // 25 Themes Grid
+      themesPanel.innerHTML = THEMES_25.map((t, idx) => {
+        const selected = t.id === visualState.themeId;
+        return `
+          <button type="button" data-select-theme="${t.id}" class="text-left p-3 rounded-xl border transition flex items-center justify-between gap-3 ${
+            selected
+              ? 'bg-gh-accent/15 border-gh-accent ring-1 ring-gh-accent'
+              : 'bg-gh-canvas border-gh-border hover:border-gh-muted'
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-mono text-gh-muted">#${idx + 1}</span>
+                <span class="font-semibold text-xs text-white truncate">${escapeHTML(t.name)}</span>
+              </div>
+              <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-mono bg-gh-subtle border border-gh-border text-gh-muted">
+                Design: ${escapeHTML(t.badge)}
+              </span>
+            </div>
+            <!-- Live Color Swatch Pill -->
+            <div class="flex items-center gap-1 shrink-0 p-1.5 rounded-lg border" style="background: rgb(${t.colors.canvas}); border-color: rgb(${t.colors.border});">
+              <span class="w-3.5 h-3.5 rounded-full" style="background: rgb(${t.colors.subtle});"></span>
+              <span class="w-3.5 h-3.5 rounded-full" style="background: rgb(${t.colors.accent});"></span>
+              <span class="w-3.5 h-3.5 rounded-full" style="background: rgb(${t.colors.accentHover});"></span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // 20 Cursor Effects Grid
+      cursorsPanel.innerHTML = CURSOR_EFFECTS_20.map(c => {
+        const selected = c.id === visualState.cursorId;
+        return `
+          <button type="button" data-select-cursor="${c.id}" class="text-left p-3 rounded-xl border transition ${
+            selected
+              ? 'bg-gh-accent/15 border-gh-accent ring-1 ring-gh-accent'
+              : 'bg-gh-canvas border-gh-border hover:border-gh-muted'
+          }">
+            <div class="font-semibold text-xs text-white truncate">${escapeHTML(c.name)}</div>
+            <p class="text-[11px] text-gh-muted mt-1 line-clamp-2">${escapeHTML(c.desc)}</p>
+          </button>
+        `;
+      }).join('');
+
+      // 15 Cursor Trails Grid
+      trailsPanel.innerHTML = CURSOR_TRAILS_15.map(tr => {
+        const selected = tr.id === visualState.trailId;
+        return `
+          <button type="button" data-select-trail="${tr.id}" class="text-left p-3 rounded-xl border transition ${
+            selected
+              ? 'bg-gh-accent/15 border-gh-accent ring-1 ring-gh-accent'
+              : 'bg-gh-canvas border-gh-border hover:border-gh-muted'
+          }">
+            <div class="font-semibold text-xs text-white truncate">${escapeHTML(tr.name)}</div>
+            <p class="text-[11px] text-gh-muted mt-1 line-clamp-2">${escapeHTML(tr.desc)}</p>
+          </button>
+        `;
+      }).join('');
+
+      themesPanel.querySelectorAll('[data-select-theme]').forEach(btn => {
+        btn.addEventListener('click', () => applyThemeById(btn.dataset.selectTheme, true));
+      });
+      cursorsPanel.querySelectorAll('[data-select-cursor]').forEach(btn => {
+        btn.addEventListener('click', () => setCursorEffect(btn.dataset.selectCursor, true));
+      });
+      trailsPanel.querySelectorAll('[data-select-trail]').forEach(btn => {
+        btn.addEventListener('click', () => setCursorTrail(btn.dataset.selectTrail, true));
+      });
+    }
+
+    function switchStudioTab(tab) {
+      visualState.activeTab = tab;
+      document.querySelectorAll('.studio-tab-btn').forEach(btn => {
+        const active = btn.dataset.studioTab === tab;
+        btn.className = active
+          ? 'studio-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-gh-subtle text-white border border-gh-border transition'
+          : 'studio-tab-btn px-3 py-1.5 rounded-md text-xs font-medium text-gh-muted hover:text-white transition';
+      });
+      const panels = {
+        themes: document.getElementById('studio-panel-themes'),
+        cursors: document.getElementById('studio-panel-cursors'),
+        trails: document.getElementById('studio-panel-trails')
+      };
+      Object.entries(panels).forEach(([key, el]) => {
+        const isCurrent = key === tab;
+        el.classList.toggle('hidden', !isCurrent);
+        el.classList.toggle('grid', isCurrent);
+      });
+    }
+
+    function randomizeVisualStudio() {
+      const randTheme = THEMES_25[Math.floor(Math.random() * THEMES_25.length)];
+      const activeCursors = CURSOR_EFFECTS_20.filter(c => c.id !== 'none');
+      const activeTrails = CURSOR_TRAILS_15.filter(t => t.id !== 'none');
+      const randCursor = activeCursors[Math.floor(Math.random() * activeCursors.length)];
+      const randTrail = activeTrails[Math.floor(Math.random() * activeTrails.length)];
+      applyThemeById(randTheme.id, false);
+      setCursorEffect(randCursor.id, false);
+      setCursorTrail(randTrail.id, false);
+      showToast(`Combo: ${randTheme.name} + ${randCursor.name.replace(/^\d+\.\s*/, '')} + ${randTrail.name.replace(/^\d+\.\s*/, '')}`, 'success');
+    }
+
+    function resetVisualStudio() {
+      applyThemeById('gh-dark', false);
+      setCursorEffect('none', false);
+      setCursorTrail('none', false);
+      showToast('Reset to GitHub Dark & default cursor', 'info');
+    }
+
+    function openStudioModal() {
+      const modal = document.getElementById('studio-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeStudioModal() {
+      const modal = document.getElementById('studio-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    /**
+     * High-DPI Canvas Renderer for all 20 Cursor Effects & 15 Trails
+     */
+    function startCursorFXCanvas() {
+      const canvas = document.getElementById('cursor-fx-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      const resizeCanvas = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        canvas.style.width = `${window.innerWidth}px`;
+        canvas.style.height = `${window.innerHeight}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      const handleMove = (x, y) => {
+        if (!pointerFX.active) {
+          pointerFX.elasticX = x;
+          pointerFX.elasticY = y;
+          pointerFX.prevX = x;
+          pointerFX.prevY = y;
+        }
+        pointerFX.vx = x - pointerFX.x;
+        pointerFX.vy = y - pointerFX.y;
+        pointerFX.prevX = pointerFX.x;
+        pointerFX.prevY = pointerFX.y;
+        pointerFX.x = x;
+        pointerFX.y = y;
+        pointerFX.active = true;
+
+        if (visualState.trailId !== 'none') {
+          pointerFX.trailPoints.push({ x, y, life: 1, tick: pointerFX.tick });
+          if (pointerFX.trailPoints.length > 42) pointerFX.trailPoints.shift();
+          spawnTrailParticles(x, y);
+        }
+      };
+
+      window.addEventListener('mousemove', e => handleMove(e.clientX, e.clientY), { passive: true });
+      window.addEventListener('touchmove', e => {
+        if (e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('mousedown', e => {
+        if (visualState.cursorId === 'shockwave' || visualState.cursorId !== 'none') {
+          pointerFX.shockwaves.push({ x: e.clientX, y: e.clientY, r: 4, alpha: 0.95 });
+        }
+      }, { passive: true });
+
+      function getThemeAccentRGB() {
+        const style = getComputedStyle(document.documentElement);
+        const accent = style.getPropertyValue('--gh-accent-hover').trim() || '88 166 255';
+        return accent.split(/\s+/).join(',');
+      }
+
+      function spawnTrailParticles(x, y) {
+        const tr = visualState.trailId;
+        const rgb = getThemeAccentRGB();
+        if (tr === 'stardust') {
+          for (let i = 0; i < 2; i++) {
+            pointerFX.particles.push({
+              x: x + (Math.random() - 0.5) * 14,
+              y: y + (Math.random() - 0.5) * 14,
+              vx: (Math.random() - 0.5) * 1.4,
+              vy: (Math.random() - 0.5) * 1.4 - 0.4,
+              size: 2 + Math.random() * 3,
+              life: 1,
+              color: Math.random() > 0.5 ? '#fde047' : `rgb(${rgb})`
+            });
+          }
+        } else if (tr === 'matrix') {
+          pointerFX.particles.push({
+            x: x + (Math.random() - 0.5) * 16,
+            y,
+            vx: 0,
+            vy: 1.5 + Math.random() * 1.8,
+            char: Math.random() > 0.5 ? '1' : '0',
+            life: 1,
+            color: '#4ade80'
+          });
+        } else if (tr === 'fire') {
+          for (let i = 0; i < 2; i++) {
+            pointerFX.particles.push({
+              x: x + (Math.random() - 0.5) * 10,
+              y,
+              vx: (Math.random() - 0.5) * 1.5,
+              vy: -1.2 - Math.random() * 2,
+              size: 3 + Math.random() * 4,
+              life: 1,
+              color: Math.random() > 0.4 ? '#fb923c' : '#facc15'
+            });
+          }
+        } else if (tr === 'frost') {
+          pointerFX.particles.push({
+            x: x + (Math.random() - 0.5) * 18,
+            y,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: 0.7 + Math.random() * 1.1,
+            size: 2 + Math.random() * 3,
+            life: 1,
+            color: '#bae6fd'
+          });
+        } else if (tr === 'pixels') {
+          pointerFX.particles.push({
+            x: Math.round(x / 8) * 8,
+            y: Math.round(y / 8) * 8,
+            vx: 0,
+            vy: 0,
+            size: 7,
+            life: 1,
+            color: `rgb(${rgb})`
+          });
+        } else if (tr === 'bubbles') {
+          if (Math.random() > 0.35) {
+            pointerFX.particles.push({
+              x: x + (Math.random() - 0.5) * 12,
+              y,
+              vx: (Math.random() - 0.5) * 0.9,
+              vy: -0.9 - Math.random() * 1.2,
+              size: 3 + Math.random() * 5,
+              life: 1,
+              color: `rgba(${rgb}, 0.75)`
+            });
+          }
+        } else if (tr === 'sakura') {
+          pointerFX.particles.push({
+            x: x + (Math.random() - 0.5) * 14,
+            y,
+            vx: 0.6 + Math.random() * 1.1,
+            vy: 0.9 + Math.random() * 1.2,
+            rot: Math.random() * Math.PI * 2,
+            size: 4 + Math.random() * 3,
+            life: 1,
+            color: '#f9a8d4'
+          });
+        } else if (tr === 'echo') {
+          if (pointerFX.tick % 3 === 0) {
+            pointerFX.particles.push({ x, y, vx: 0, vy: 0, size: 6, life: 1, color: `rgb(${rgb})` });
+          }
+        } else if (tr === 'confetti') {
+          const palette = ['#f43f5e', '#38bdf8', '#facc15', '#4ade80', '#c084fc'];
+          pointerFX.particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 3,
+            vy: (Math.random() - 0.5) * 3,
+            rot: Math.random() * 6,
+            size: 4 + Math.random() * 3,
+            life: 1,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          });
+        }
+        if (pointerFX.particles.length > 160) {
+          pointerFX.particles.splice(0, pointerFX.particles.length - 160);
+        }
+      }
+
+      function renderLoop() {
+        pointerFX.tick++;
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+        const rgb = getThemeAccentRGB();
+        const { x, y } = pointerFX;
+
+        // 1. Render Active Cursor Trail (15 Trails)
+        const tr = visualState.trailId;
+        if (tr !== 'none' && pointerFX.trailPoints.length > 1) {
+          const pts = pointerFX.trailPoints;
+          if (tr === 'ribbon' || tr === 'comet') {
+            for (let i = 1; i < pts.length; i++) {
+              const ratio = i / pts.length;
+              ctx.beginPath();
+              ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+              ctx.lineTo(pts[i].x, pts[i].y);
+              ctx.strokeStyle = tr === 'comet'
+                ? `rgba(255, 255, 255, ${ratio * 0.85})`
+                : `rgba(${rgb}, ${ratio * 0.8})`;
+              ctx.lineWidth = ratio * (tr === 'comet' ? 8 : 5);
+              ctx.lineCap = 'round';
+              ctx.stroke();
+            }
+          } else if (tr === 'rainbow') {
+            for (let i = 1; i < pts.length; i++) {
+              const ratio = i / pts.length;
+              const hue = (pointerFX.tick * 5 + i * 10) % 360;
+              ctx.beginPath();
+              ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+              ctx.lineTo(pts[i].x, pts[i].y);
+              ctx.strokeStyle = `hsla(${hue}, 95%, 62%, ${ratio * 0.85})`;
+              ctx.lineWidth = ratio * 6;
+              ctx.lineCap = 'round';
+              ctx.stroke();
+            }
+          } else if (tr === 'lightning') {
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) {
+              const jitter = (i < pts.length - 1) ? (Math.random() - 0.5) * 14 : 0;
+              ctx.lineTo(pts[i].x + jitter, pts[i].y + jitter);
+            }
+            ctx.strokeStyle = `rgba(${rgb}, 0.85)`;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          } else if (tr === 'helix') {
+            for (let strand = 0; strand < 2; strand++) {
+              ctx.beginPath();
+              for (let i = 0; i < pts.length; i++) {
+                const phase = i * 0.45 + pointerFX.tick * 0.12 + strand * Math.PI;
+                const ox = Math.cos(phase) * 10;
+                const oy = Math.sin(phase) * 10;
+                if (i === 0) ctx.moveTo(pts[i].x + ox, pts[i].y + oy);
+                else ctx.lineTo(pts[i].x + ox, pts[i].y + oy);
+              }
+              ctx.strokeStyle = strand === 0 ? `rgba(${rgb}, 0.85)` : 'rgba(244, 114, 182, 0.85)';
+              ctx.lineWidth = 2.2;
+              ctx.stroke();
+            }
+          } else if (tr === 'constellation') {
+            for (let i = 0; i < pts.length; i++) {
+              const ratio = i / pts.length;
+              ctx.fillStyle = `rgba(${rgb}, ${ratio})`;
+              ctx.beginPath();
+              ctx.arc(pts[i].x, pts[i].y, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+              for (let j = i + 1; j < pts.length; j += 3) {
+                const dist = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+                if (dist < 75) {
+                  ctx.strokeStyle = `rgba(${rgb}, ${(1 - dist / 75) * 0.35})`;
+                  ctx.lineWidth = 1;
+                  ctx.beginPath();
+                  ctx.moveTo(pts[i].x, pts[i].y);
+                  ctx.lineTo(pts[j].x, pts[j].y);
+                  ctx.stroke();
+                }
+              }
+            }
+          }
+          // Decay trail points smoothly
+          pointerFX.trailPoints.forEach(p => { p.life -= 0.035; });
+          pointerFX.trailPoints = pointerFX.trailPoints.filter(p => p.life > 0);
+        }
+
+        // Update & Render Trail Particles
+        for (let i = pointerFX.particles.length - 1; i >= 0; i--) {
+          const p = pointerFX.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 0.028;
+          if (p.life <= 0) {
+            pointerFX.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          if (tr === 'matrix') {
+            ctx.font = '600 12px JetBrains Mono, monospace';
+            ctx.fillStyle = p.color;
+            ctx.fillText(p.char, p.x, p.y);
+          } else if (tr === 'pixels') {
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+          } else if (tr === 'bubbles' || tr === 'echo') {
+            const radius = tr === 'echo' ? p.size + (1 - p.life) * 24 : p.size;
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (tr === 'sakura' || tr === 'confetti') {
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot || 0) + pointerFX.tick * 0.08);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 2. Render Active Cursor Effect (20 Effects)
+        const fx = visualState.cursorId;
+        if (pointerFX.active && fx !== 'none') {
+          ctx.save();
+          const t = pointerFX.tick * 0.05;
+          ctx.strokeStyle = `rgb(${rgb})`;
+          ctx.fillStyle = `rgb(${rgb})`;
+
+          if (fx === 'crosshair') {
+            ctx.translate(x, y);
+            ctx.rotate(t * 0.6);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, 0, Math.PI * 2);
+            ctx.stroke();
+            for (let i = 0; i < 4; i++) {
+              ctx.rotate(Math.PI / 2);
+              ctx.beginPath();
+              ctx.moveTo(11, 0);
+              ctx.lineTo(22, 0);
+              ctx.stroke();
+            }
+          } else if (fx === 'aura' || fx === 'spotlight') {
+            const rad = fx === 'spotlight' ? 95 : 46;
+            const grad = ctx.createRadialGradient(x, y, 2, x, y, rad);
+            grad.addColorStop(0, `rgba(${rgb}, ${fx === 'spotlight' ? 0.24 : 0.35})`);
+            grad.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, rad, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (fx === 'elastic') {
+            pointerFX.elasticX += (x - pointerFX.elasticX) * 0.16;
+            pointerFX.elasticY += (y - pointerFX.elasticY) * 0.16;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(pointerFX.elasticX, pointerFX.elasticY, 18, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (fx === 'sonar') {
+            for (let i = 0; i < 2; i++) {
+              const phase = ((pointerFX.tick + i * 30) % 60) / 60;
+              ctx.strokeStyle = `rgba(${rgb}, ${1 - phase})`;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.arc(x, y, 6 + phase * 32, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          } else if (fx === 'rgb') {
+            const colors = ['rgba(255,60,90,0.75)', 'rgba(60,255,150,0.75)', 'rgba(70,150,255,0.75)'];
+            colors.forEach((c, idx) => {
+              const ang = t * 1.4 + (idx * Math.PI * 2) / 3;
+              ctx.strokeStyle = c;
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(x + Math.cos(ang) * 4, y + Math.sin(ang) * 4, 14, 0, Math.PI * 2);
+              ctx.stroke();
+            });
+          } else if (fx === 'orbit') {
+            for (let i = 0; i < 3; i++) {
+              const ang = t * 1.3 + (i * Math.PI * 2) / 3;
+              ctx.beginPath();
+              ctx.arc(x + Math.cos(ang) * 20, y + Math.sin(ang) * 20, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          } else if (fx === 'shockwave') {
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(x, y, 10, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (fx === 'pixel') {
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x - 12, y - 12, 24, 24);
+            ctx.fillRect(x - 2, y - 2, 4, 4);
+          } else if (fx === 'magnetic') {
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(x, y, 18, t, t + Math.PI * 0.75);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(x, y, 18, t + Math.PI, t + Math.PI * 1.75);
+            ctx.stroke();
+          } else if (fx === 'laser') {
+            ctx.strokeStyle = `rgba(${rgb}, 0.25)`;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(window.innerWidth, y);
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, window.innerHeight);
+            ctx.stroke();
+            ctx.fillStyle = `rgb(${rgb})`;
+            ctx.beginPath();
+            ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (fx === 'blackhole') {
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(x, y, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, 14 + Math.sin(t * 2) * 2, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (fx === 'hex' || fx === 'diamond') {
+            const sides = fx === 'hex' ? 6 : 4;
+            const r = fx === 'hex' ? 18 : 16;
+            ctx.translate(x, y);
+            ctx.rotate(t * 0.7);
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            for (let i = 0; i <= sides; i++) {
+              const a = (i * Math.PI * 2) / sides;
+              const px = Math.cos(a) * r;
+              const py = Math.sin(a) * r;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          } else if (fx === 'heartbeat') {
+            const beat = 12 + Math.abs(Math.sin(t * 2.2)) * 10;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, beat, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (fx === 'starburst') {
+            ctx.translate(x, y);
+            ctx.rotate(t * 0.5);
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < 8; i++) {
+              ctx.rotate(Math.PI / 4);
+              ctx.beginPath();
+              ctx.moveTo(6, 0);
+              ctx.lineTo(i % 2 === 0 ? 20 : 13, 0);
+              ctx.stroke();
+            }
+          } else if (fx === 'plasma') {
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            for (let i = 0; i <= 32; i++) {
+              const a = (i / 32) * Math.PI * 2;
+              const r = 16 + Math.sin(a * 4 + t * 2) * 3.5;
+              const px = x + Math.cos(a) * r;
+              const py = y + Math.sin(a) * r;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          } else if (fx === 'velocity') {
+            const speed = Math.min(18, Math.hypot(pointerFX.vx, pointerFX.vy));
+            const angle = Math.atan2(pointerFX.vy, pointerFX.vx);
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 14 + speed, Math.max(8, 14 - speed * 0.35), 0, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (fx === 'brackets') {
+            ctx.font = '700 18px JetBrains Mono, monospace';
+            ctx.fillText('{', x - 22, y + 6);
+            ctx.fillText('}', x + 11, y + 6);
+          } else if (fx === 'scanner') {
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(x - 14, y - 14, 28, 28);
+            ctx.font = '600 10px JetBrains Mono, monospace';
+            ctx.fillText(`${Math.round(x)},${Math.round(y)}`, x + 18, y - 10);
+          }
+          ctx.restore();
+        }
+
+        // Render Click Shockwaves
+        for (let i = pointerFX.shockwaves.length - 1; i >= 0; i--) {
+          const sw = pointerFX.shockwaves[i];
+          sw.r += 2.6;
+          sw.alpha -= 0.035;
+          if (sw.alpha <= 0) {
+            pointerFX.shockwaves.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.strokeStyle = `rgba(${rgb}, ${sw.alpha})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+  </script>
+</body>
+</html>
